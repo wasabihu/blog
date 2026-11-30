@@ -1,0 +1,34 @@
+name: Citation Audit (claimcite)
+
+on:
+  push:
+    branches: ['main']
+    paths:
+      - 'src/content/posts/**/*.md'
+      - '.github/workflows/citations.yml'
+  pull_request:
+    paths:
+      - 'src/content/posts/**/*.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  claimcite:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Verify citations with claimcite v0.8.0
+        uses: wasabihu/claimcite@v0.8.0
+        with:
+          files: "src/content/posts/**/*.md"
+          diff-base: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || '' }}
+          fail-on: error
+          web: "false"
+          search: "false"
+          annotations: "true"
