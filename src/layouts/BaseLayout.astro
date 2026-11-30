@@ -1,0 +1,150 @@
+---
+import '../styles/global.css';
+import { SITE, absoluteUrl, withBase } from '../lib/site';
+
+interface Props {
+  title?: string;
+  description?: string;
+  lang?: 'zh' | 'en';
+  ogImage?: string;
+  ogType?: 'website' | 'article';
+  canonicalPath?: string;
+  publishedTime?: string;
+  jsonLd?: Record<string, unknown>;
+}
+
+const {
+  title = SITE.title,
+  description = SITE.description,
+  lang = 'en',
+  ogImage = SITE.defaultOgImage,
+  ogType = 'website',
+  canonicalPath,
+  publishedTime,
+  jsonLd,
+} = Astro.props;
+
+const pathname = Astro.url.pathname;
+const canonicalUrl = canonicalPath
+  ? absoluteUrl(canonicalPath)
+  : new URL(pathname, SITE.siteOrigin).toString();
+const resolvedOgImage = absoluteUrl(ogImage);
+const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
+
+const homeHref = withBase('/');
+const projectsHref = withBase('/projects/');
+const aboutHref = withBase('/about/');
+const rssHref = withBase('/rss.xml');
+const llmsHref = withBase('/llms.txt');
+
+const isHome = pathname === homeHref || pathname === homeHref.replace(/\/$/, '');
+const isProjects = pathname.startsWith(projectsHref);
+const isAbout = pathname.startsWith(aboutHref);
+---
+
+<!doctype html>
+<html lang={htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="author" content={SITE.author} />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href={withBase('/favicon.svg')} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} (All)`} href={withBase('/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} (中文)`} href={withBase('/zh/rss.xml')} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.name} (English)`} href={withBase('/en/rss.xml')} />
+
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={resolvedOgImage} />
+    {publishedTime && <meta property="article:published_time" content={publishedTime} />}
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:creator" content={SITE.xHandle} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={resolvedOgImage} />
+
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+
+    <script is:inline>
+      (() => {
+        const stored = localStorage.getItem('wasabi-theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const theme = stored === 'light' || stored === 'dark' ? stored : prefersDark ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href={homeHref}>
+          <img class="brand-mark" src={withBase('/favicon.svg')} alt="" width="24" height="24" />
+          <span>{SITE.name}</span>
+        </a>
+        <nav class="nav-group" aria-label="Primary navigation">
+          <a class:list={['nav-link', { active: isHome }]} href={homeHref}>Articles</a>
+          <a class:list={['nav-link', { active: isProjects }]} href={projectsHref}>Projects</a>
+          <a class:list={['nav-link', { active: isAbout }]} href={aboutHref}>About</a>
+          <a class="icon-btn" href={rssHref} title="RSS Feed" aria-label="RSS Feed">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 11a9 9 0 0 1 9 9" />
+              <path d="M4 4a16 16 0 0 1 16 16" />
+              <circle cx="5" cy="19" r="1" />
+            </svg>
+          </a>
+          <button class="icon-btn" id="theme-toggle" type="button" title="Toggle theme" aria-label="Toggle color theme">
+            <svg class="sun-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="page-main">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>© {new Date().getUTCFullYear()} {SITE.author} · Built with Astro &amp; GitHub Pages</span>
+        <div class="footer-links">
+          <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X ({SITE.xHandle})</a>
+          <a href={rssHref}>RSS</a>
+          <a href={llmsHref}>llms.txt</a>
+          <a href={`mailto:${SITE.email}`}>Email</a>
+        </div>
+      </div>
+    </footer>
+
+    <script is:inline>
+      (() => {
+        const btn = document.getElementById('theme-toggle');
+        if (!btn) return;
+        const syncGiscus = (theme) => {
+          const iframe = document.querySelector('iframe.giscus-frame');
+          if (!iframe || !iframe.contentWindow) return;
+          iframe.contentWindow.postMessage(
+            { giscus: { setConfig: { theme: theme === 'dark' ? 'dark_dimmed' : 'light' } } },
+            'https://giscus.app'
+          );
+        };
+        btn.addEventListener('click', () => {
+          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          localStorage.setItem('wasabi-theme', next);
+          syncGiscus(next);
+        });
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,137 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import {
+  PROJECTS,
+  SITE,
+  estimateReadingMinutes,
+  formatDate,
+  withBase,
+} from '../lib/site';
+
+const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+const zhCount = posts.filter((p) => p.data.lang === 'zh').length;
+const enCount = posts.filter((p) => p.data.lang === 'en').length;
+---
+
+<BaseLayout title={SITE.title} description={SITE.description} canonicalPath="/">
+  <section class="hero">
+    <div class="hero-kicker">Rust MCP · Local AI Agents · Verifiable Benchmarks</div>
+    <h1>Engineering Notes &amp; Deep Dives</h1>
+    <p class="hero-desc">
+      {SITE.description}
+      <br />
+      {SITE.descriptionZh}
+    </p>
+    <div class="hero-links">
+      <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub @wasabihu ↗</a>
+      <span>·</span>
+      <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X @wasabi1029 ↗</a>
+      <span>·</span>
+      <a href={withBase('/rss.xml')}>RSS Feed</a>
+      <span>·</span>
+      <a href={withBase('/llms.txt')}>llms.txt</a>
+    </div>
+  </section>
+
+  <section aria-label="Articles">
+    <div class="section-bar">
+      <h2 class="section-title">Writing ({posts.length})</h2>
+      <div class="filter-pills" role="group" aria-label="Filter articles by language">
+        <button class="pill-btn" type="button" data-filter="all" aria-pressed="true">
+          All ({posts.length})
+        </button>
+        <button class="pill-btn" type="button" data-filter="zh" aria-pressed="false">
+          中文 ({zhCount})
+        </button>
+        <button class="pill-btn" type="button" data-filter="en" aria-pressed="false">
+          English ({enCount})
+        </button>
+      </div>
+    </div>
+
+    <ul class="post-list" id="post-list">
+      {
+        posts.map((post) => {
+          const mins = estimateReadingMinutes(post.body || '', post.data.lang);
+          const href = withBase(`/posts/${post.id}/`);
+          return (
+            <li class="post-item" data-lang={post.data.lang}>
+              <a class="post-card" href={href}>
+                <div class="post-meta-col">
+                  <time class="post-date" datetime={post.data.pubDate.toISOString()}>
+                    {formatDate(post.data.pubDate, 'zh')}
+                  </time>
+                  <span class:list={['lang-badge', post.data.lang]}>
+                    {post.data.lang === 'zh' ? '中文' : 'EN'}
+                  </span>
+                </div>
+                <div>
+                  <h3 class="post-title">{post.data.title}</h3>
+                  <p class="post-desc">{post.data.description}</p>
+                  <div class="post-foot">
+                    <span>{post.data.lang === 'zh' ? `约 ${mins} 分钟阅读` : `${mins} min read`}</span>
+                    {post.data.tags.slice(0, 4).map((tag) => (
+                      <span class="tag-chip">{tag}</span>
+                    ))}
+                  </div>
+                </div>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+
+  <section class="projects-section" aria-label="Open Source Matrix">
+    <div class="section-bar">
+      <h2 class="section-title">Open-Source Matrix</h2>
+      <a class="back-link" style="margin-bottom: 0;" href={withBase('/projects/')}>View all projects →</a>
+    </div>
+    <div class="projects-grid">
+      {
+        PROJECTS.map((proj) => (
+          <a class="project-card" href={proj.url} target="_blank" rel="noopener noreferrer">
+            <div class="project-head">
+              <span class="project-name">{proj.name}</span>
+              <span class="project-badge">{proj.badge}</span>
+            </div>
+            <p class="project-summary">{proj.summaryEn}</p>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <script is:inline>
+    (() => {
+      const buttons = Array.from(document.querySelectorAll('.pill-btn[data-filter]'));
+      const items = Array.from(document.querySelectorAll('#post-list .post-item'));
+      const applyFilter = (lang, updateUrl) => {
+        buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.filter === lang)));
+        items.forEach((li) => {
+          li.hidden = lang !== 'all' && li.dataset.lang !== lang;
+        });
+        if (updateUrl) {
+          const url = new URL(window.location.href);
+          if (lang === 'all') url.searchParams.delete('lang');
+          else url.searchParams.set('lang', lang);
+          window.history.replaceState({}, '', url.toString());
+        }
+      };
+
+      const initial = new URLSearchParams(window.location.search).get('lang');
+      if (initial === 'zh' || initial === 'en') {
+        applyFilter(initial, false);
+      }
+
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => applyFilter(btn.dataset.filter || 'all', true));
+      });
+    })();
+  </script>
+</BaseLayout>

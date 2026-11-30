@@ -1,0 +1,47 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE, withBase } from '../lib/site';
+---
+
+<BaseLayout
+  title={`About — ${SITE.shortName}`}
+  description="About Wasabi: building zero-bloat Rust MCP servers, local-first AI agent runtimes, and verifiable benchmarks."
+  canonicalPath="/about/"
+>
+  <article style="max-width: var(--content-width);">
+    <section class="hero" style="margin-bottom: 28px;">
+      <div class="hero-kicker">About</div>
+      <h1>Hi, I'm Wasabi</h1>
+      <p class="hero-desc">
+        I build zero-bloat Rust infrastructure for local AI agents — sub-megabyte, zero-Node.js / zero-Tokio MCP servers, authenticated browser &amp; CDP runtimes, air-gapped knowledge-base firewalls, and verifiable citation pipelines.
+      </p>
+    </section>
+
+    <div class="prose">
+      <h2>Why This Blog Exists</h2>
+      <p>
+        Social timelines are great for quick hooks and conversations, but deep engineering breakdowns, reproducible benchmarks, and security boundary post-mortems deserve a permanent, canonical home. Every long-form technical note lives here first as plain Markdown in Git — versioned, RSS-enabled, and cleanly indexed for both humans and LLMs (<a href={withBase('/llms.txt')}><code>llms.txt</code></a>).
+      </p>
+      <p>
+        这个站点作为所有硬核技术长文的<strong>唯一母本（Single Source of Truth）</strong>，按中英双语沉淀 Rust MCP、无头浏览器运行时、安全边界对抗测试与本地 AI Agent 知识闭环的真实一手数据与源码拆解。
+      </p>
+
+      <h2>Engineering Principles</h2>
+      <ul>
+        <li><strong>Reproducible over impressive:</strong> every benchmark ships a local, zero-API-key loopback script you can verify on your own machine.</li>
+        <li><strong>Adversarial verification:</strong> security boundaries are tested with runnable exploit probes, and untested surfaces are explicitly documented (<em>Not tested ≠ clean</em>).</li>
+        <li><strong>Minimal runtime footprint:</strong> prefer single static Rust binaries, OS-native process isolation, and zero unnecessary background bloat.</li>
+      </ul>
+
+      <h2>Async Collaboration</h2>
+      <p>
+        Building an AI browser, local agent sandbox, or MCP runtime and want to eliminate Node.js overhead, cold-start latency, or cross-context security gaps? I prefer <strong>100% async written collaboration</strong> across time zones (architecture specs, benchmarks, and merge-ready PRs via GitHub Issues/PRs or email):
+      </p>
+      <ul>
+        <li>GitHub: <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">github.com/wasabihu</a></li>
+        <li>X (Twitter): <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">@wasabi1029</a></li>
+        <li>Email: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></li>
+      </ul>
+    </div>
+  </article>
+</BaseLayout>

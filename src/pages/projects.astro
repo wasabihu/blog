@@ -1,0 +1,80 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { PROJECTS, SITE } from '../lib/site';
+---
+
+<BaseLayout
+  title={`Projects — ${SITE.shortName}`}
+  description="Open-source Rust MCP infrastructure, verifiable RAG corpora, clean-room Hugging Face models, and local-first privacy tools."
+  canonicalPath="/projects/"
+>
+  <section class="hero">
+    <div class="hero-kicker">Composable Evidence Loop</div>
+    <h1>Open-Source Projects &amp; Tools</h1>
+    <p class="hero-desc">
+      Sub-megabyte Rust MCP servers, zero-focus browser runtimes, air-gapped KB firewalls, and verifiable citation tooling.
+      <br />
+      全部开源、可本地离线复现：从浏览器采集、本地知识库检索防火墙到逐字引文验真的端到端闭环。
+    </p>
+  </section>
+
+  <section>
+    <div class="section-bar">
+      <h2 class="section-title">Core Repositories</h2>
+    </div>
+    <div class="projects-grid">
+      {
+        PROJECTS.map((proj) => (
+          <div class="project-card">
+            <div class="project-head">
+              <a class="project-name" href={proj.url} target="_blank" rel="noopener noreferrer">
+                {proj.name} ↗
+              </a>
+              <span class="project-badge">{proj.badge}</span>
+            </div>
+            <p class="project-summary">{proj.summaryEn}</p>
+            <p class="project-summary" style="color: var(--text-muted); font-size: 13px;">
+              {proj.summaryZh}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="projects-section">
+    <div class="section-bar">
+      <h2 class="section-title">Clean-Room Open Models (Hugging Face)</h2>
+    </div>
+    <div class="projects-grid">
+      <a
+        class="project-card"
+        href="https://huggingface.co/wasabihu/xerj-bilingual-fin-law-384"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="project-head">
+          <span class="project-name">xerj-bilingual-fin-law-384</span>
+          <span class="project-badge">MIT · 384d</span>
+        </div>
+        <p class="project-summary">
+          Bilingual CJK/EN embeddings in FP32/FP16 ONNX &amp; XERJ Candle safetensors, reaching 92.0% R@1 / 100% R@5 in XERJ hybrid search.
+        </p>
+      </a>
+      <a
+        class="project-card"
+        href="https://huggingface.co/wasabihu/VeriCorpus-Reranker-0.6B"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        <div class="project-head">
+          <span class="project-name">VeriCorpus-Reranker-0.6B</span>
+          <span class="project-badge">Apache-2.0</span>
+        </div>
+        <p class="project-summary">
+          Clean-room bilingual reranker hitting 1.0000 Top-1 / MRR &amp; 0.9833 StrictCal on 240 zero-leakage financial/statutory groups, with 5.4 ms ONNX drop-in.
+        </p>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

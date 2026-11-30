@@ -1,0 +1,284 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import {
+  SITE,
+  absoluteUrl,
+  estimateReadingMinutes,
+  formatDate,
+  withBase,
+} from '../../lib/site';
+
+export async function getStaticPaths() {
+  const posts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
+    (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+  );
+
+  return posts.map((post) => {
+    const sameLang = posts.filter((p) => p.data.lang === post.data.lang);
+    const idx = sameLang.findIndex((p) => p.id === post.id);
+    const newerPost = idx > 0 ? sameLang[idx - 1] : null;
+    const olderPost = idx >= 0 && idx < sameLang.length - 1 ? sameLang[idx + 1] : null;
+    const translation = post.data.translationSlug
+      ? posts.find((p) => p.id === post.data.translationSlug) ?? null
+      : null;
+
+    return {
+      params: { slug: post.id },
+      props: { post, newerPost, olderPost, translation },
+    };
+  });
+}
+
+const { post, newerPost, olderPost, translation } = Astro.props;
+const { Content, headings } = await render(post);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const mins = estimateReadingMinutes(post.body || '', post.data.lang);
+const isZh = post.data.lang === 'zh';
+const canonicalPath = `/posts/${post.id}/`;
+const ogImage = post.data.coverImage || SITE.defaultOgImage;
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: post.data.title,
+  description: post.data.description,
+  inLanguage: isZh ? 'zh-CN' : 'en',
+  datePublished: post.data.pubDate.toISOString(),
+  ...(post.data.updatedDate ? { dateModified: post.data.updatedDate.toISOString() } : {}),
+  author: {
+    '@type': 'Person',
+    name: SITE.author,
+    url: SITE.githubUrl,
+  },
+  mainEntityOfPage: absoluteUrl(canonicalPath),
+  image: absoluteUrl(ogImage),
+};
+---
+
+<BaseLayout
+  title={`${post.data.title} — ${SITE.shortName}`}
+  description={post.data.description}
+  lang={post.data.lang}
+  ogType="article"
+  ogImage={ogImage}
+  canonicalPath={canonicalPath}
+  publishedTime={post.data.pubDate.toISOString()}
+  jsonLd={jsonLd}
+>
+  <div class="article-shell">
+    <article>
+      <header class="article-header">
+        <a class="back-link" href={withBase('/')}>
+          ← {isZh ? '返回全部文章' : 'Back to all articles'}
+        </a>
+
+        <div class="article-meta-row">
+          <span class:list={['lang-badge', post.data.lang]}>{isZh ? '中文' : 'EN'}</span>
+          <time datetime={post.data.pubDate.toISOString()}>
+            {formatDate(post.data.pubDate, post.data.lang)}
+          </time>
+          <span>·</span>
+          <span>{isZh ? `约 ${mins} 分钟阅读` : `${mins} min read`}</span>
+          {post.data.project && (
+            <>
+              <span>·</span>
+              <span class="tag-chip">{post.data.project}</span>
+            </>
+          )}
+        </div>
+
+        <h1 class="article-title">{post.data.title}</h1>
+        <p class="article-subtitle">{post.data.description}</p>
+
+        {translation && (
+          <a class="translation-banner" href={withBase(`/posts/${translation.id}/`)}>
+            {isZh ? '🌐 Read English Version →' : '🌐 阅读中文版本 →'}
+          </a>
+        )}
+
+        <div class="post-foot">
+          {post.data.tags.map((tag) => (
+            <span class="tag-chip">#{tag}</span>
+          ))}
+        </div>
+
+        {post.data.crossPosts.length > 0 && (
+          <div class="crossposts-row">
+            <span>{isZh ? '相关链接 / 同步发布：' : 'Links & cross-posts:'}</span>
+            {post.data.crossPosts.map((cp) => (
+              <a class="crosspost-link" href={cp.url} target="_blank" rel="noopener noreferrer">
+                {cp.label} ↗
+              </a>
+            ))}
+          </div>
+        )}
+      </header>
+
+      {toc.length > 0 && (
+        <details class="mobile-toc">
+          <summary>{isZh ? '目录' : 'On this page'}</summary>
+          <ul class="toc-list">
+            {toc.map((h) => (
+              <li>
+                <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      <div class="prose" data-lang={post.data.lang} id="article-prose">
+        <Content />
+      </div>
+
+      {(newerPost || olderPost) && (
+        <nav class="post-nav" aria-label="Adjacent articles">
+          {newerPost ? (
+            <a class="post-nav-card" href={withBase(`/posts/${newerPost.id}/`)}>
+              <span class="post-nav-label">← {isZh ? '较新一篇' : 'Newer'}</span>
+              <span class="post-nav-title">{newerPost.data.title}</span>
+            </a>
+          ) : (
+            <div />
+          )}
+          {olderPost && (
+            <a class="post-nav-card" href={withBase(`/posts/${olderPost.id}/`)}>
+              <span class="post-nav-label">{isZh ? '较早一篇' : 'Older'} →</span>
+              <span class="post-nav-title">{olderPost.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+
+      {SITE.giscus.enabled ? (
+        <section class="comments-box" aria-label="Comments">
+          <div id="giscus-mount" />
+        </section>
+      ) : (
+        <section class="comments-box" aria-label="Discussion">
+          <a
+            class="post-nav-card"
+            href={`https://github.com/${SITE.giscus.repo}/discussions`}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span class="post-nav-label">{isZh ? '评论与反馈' : 'Discussion & Feedback'}</span>
+            <span class="post-nav-title">
+              {isZh
+                ? '前往 GitHub Discussions 参与本文讨论或勘误 →'
+                : 'Join the discussion or share feedback on GitHub Discussions →'}
+            </span>
+          </a>
+        </section>
+      )}
+    </article>
+
+    {toc.length > 0 && (
+      <aside class="toc-aside" aria-label="Table of contents">
+        <p class="toc-title">{isZh ? '目录' : 'On this page'}</p>
+        <ul class="toc-list">
+          {toc.map((h) => (
+            <li>
+              <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`} data-toc={h.slug}>
+                {h.text}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </aside>
+    )}
+  </div>
+
+  <script
+    is:inline
+    define:vars={{
+      giscusConfig: SITE.giscus,
+      isZh,
+    }}
+  >
+    (() => {
+      const prose = document.getElementById('article-prose');
+      if (prose) {
+        // Wrap tables for horizontal scrolling on narrow viewports
+        prose.querySelectorAll('table').forEach((table) => {
+          if (table.parentElement?.classList.contains('table-scroll')) return;
+          const wrap = document.createElement('div');
+          wrap.className = 'table-scroll';
+          table.parentNode?.insertBefore(wrap, table);
+          wrap.appendChild(table);
+        });
+
+        // Inject copy buttons on code blocks
+        prose.querySelectorAll('pre.astro-code').forEach((pre) => {
+          const wrap = document.createElement('div');
+          wrap.className = 'code-wrapper';
+          pre.parentNode?.insertBefore(wrap, pre);
+          wrap.appendChild(pre);
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'copy-code-btn';
+          btn.textContent = isZh ? '复制' : 'Copy';
+          btn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(pre.innerText);
+              btn.textContent = isZh ? '已复制' : 'Copied';
+              setTimeout(() => {
+                btn.textContent = isZh ? '复制' : 'Copy';
+              }, 1600);
+            } catch {
+              btn.textContent = isZh ? '失败' : 'Failed';
+            }
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      // Scroll-spy for desktop TOC
+      const tocLinks = Array.from(document.querySelectorAll('.toc-aside a[data-toc]'));
+      if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
+        const headingEls = tocLinks
+          .map((a) => document.getElementById(a.dataset.toc || ''))
+          .filter(Boolean);
+        const observer = new IntersectionObserver(
+          (entries) => {
+            const visible = entries.find((e) => e.isIntersecting);
+            if (!visible) return;
+            tocLinks.forEach((a) =>
+              a.classList.toggle('active', a.dataset.toc === visible.target.id)
+            );
+          },
+          { rootMargin: '-84px 0px -70% 0px', threshold: 0 }
+        );
+        headingEls.forEach((el) => observer.observe(el));
+      }
+
+      // Mount Giscus with current light/dark theme
+      const mount = document.getElementById('giscus-mount');
+      if (mount && giscusConfig?.enabled && giscusConfig.repoId && giscusConfig.categoryId) {
+        const s = document.createElement('script');
+        s.src = 'https://giscus.app/client.js';
+        s.async = true;
+        s.crossOrigin = 'anonymous';
+        s.setAttribute('data-repo', giscusConfig.repo);
+        s.setAttribute('data-repo-id', giscusConfig.repoId);
+        s.setAttribute('data-category', giscusConfig.category);
+        s.setAttribute('data-category-id', giscusConfig.categoryId);
+        s.setAttribute('data-mapping', 'pathname');
+        s.setAttribute('data-strict', '0');
+        s.setAttribute('data-reactions-enabled', '1');
+        s.setAttribute('data-emit-metadata', '0');
+        s.setAttribute('data-input-position', 'top');
+        s.setAttribute(
+          'data-theme',
+          document.documentElement.dataset.theme === 'dark' ? 'dark_dimmed' : 'light'
+        );
+        s.setAttribute('data-lang', isZh ? 'zh-CN' : 'en');
+        mount.appendChild(s);
+      }
+    })();
+  </script>
+</BaseLayout>
