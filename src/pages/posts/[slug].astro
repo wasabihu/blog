@@ -22,15 +22,19 @@ export async function getStaticPaths() {
     const translation = post.data.translationSlug
       ? posts.find((p) => p.id === post.data.translationSlug) ?? null
       : null;
+    const otherPosts = posts.filter((p) => p.id !== post.id);
 
     return {
       params: { slug: post.id },
-      props: { post, newerPost, olderPost, translation },
+      props: { post, newerPost, olderPost, translation, otherPosts },
     };
   });
 }
 
-const { post, newerPost, olderPost, translation } = Astro.props;
+const { post, newerPost, olderPost, translation, otherPosts } = Astro.props;
+const visibleOtherPosts = otherPosts.slice(0, 20);
+const otherZhCount = visibleOtherPosts.filter((p) => p.data.lang === 'zh').length;
+const otherEnCount = visibleOtherPosts.filter((p) => p.data.lang === 'en').length;
 const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const mins = estimateReadingMinutes(post.body || '', post.data.lang);
@@ -135,14 +139,12 @@ const jsonLd = {
       </div>
 
       {(newerPost || olderPost) && (
-        <nav class="post-nav" aria-label="Adjacent articles">
-          {newerPost ? (
+        <nav class:list={['post-nav', { single: !(newerPost && olderPost) }]} aria-label="Adjacent articles">
+          {newerPost && (
             <a class="post-nav-card" href={withBase(`/posts/${newerPost.id}/`)}>
               <span class="post-nav-label">← {isZh ? '较新一篇' : 'Newer'}</span>
               <span class="post-nav-title">{newerPost.data.title}</span>
             </a>
-          ) : (
-            <div />
           )}
           {olderPost && (
             <a class="post-nav-card" href={withBase(`/posts/${olderPost.id}/`)}>
@@ -151,6 +153,47 @@ const jsonLd = {
             </a>
           )}
         </nav>
+      )}
+
+      {visibleOtherPosts.length > 0 && (
+        <section class="more-posts" aria-label={isZh ? '更多文章' : 'More articles'}>
+          <div class="more-posts-head">
+            <h2 class="section-title">
+              {isZh ? `更多文章 (${otherPosts.length})` : `More Articles (${otherPosts.length})`}
+            </h2>
+            <div class="filter-pills" role="group" aria-label="Filter more articles by language">
+              <button class="pill-btn" type="button" data-more-filter="all" aria-pressed="true">
+                {isZh ? `全部 (${visibleOtherPosts.length})` : `All (${visibleOtherPosts.length})`}
+              </button>
+              <button class="pill-btn" type="button" data-more-filter="zh" aria-pressed="false">
+                中文 ({otherZhCount})
+              </button>
+              <button class="pill-btn" type="button" data-more-filter="en" aria-pressed="false">
+                EN ({otherEnCount})
+              </button>
+            </div>
+          </div>
+          <ul class="more-posts-list" id="more-posts-list">
+            {visibleOtherPosts.map((item) => (
+              <li class="more-post-item" data-lang={item.data.lang}>
+                <a class="more-post-link" href={withBase(`/posts/${item.id}/`)}>
+                  <time class="post-date" datetime={item.data.pubDate.toISOString()}>
+                    {formatDate(item.data.pubDate, 'zh')}
+                  </time>
+                  <span class:list={['lang-badge', item.data.lang]}>
+                    {item.data.lang === 'zh' ? '中文' : 'EN'}
+                  </span>
+                  <span class="more-post-title">{item.data.title}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          <div class="more-posts-footer">
+            <a class="more-posts-all" href={withBase('/')}>
+              {isZh ? '查看全部文章索引 →' : 'Browse full archive →'}
+            </a>
+          </div>
+        </section>
       )}
 
       {SITE.giscus.enabled ? (
@@ -236,6 +279,19 @@ const jsonLd = {
           wrap.appendChild(btn);
         });
       }
+
+      // More articles inline language filter
+      const moreBtns = Array.from(document.querySelectorAll('.pill-btn[data-more-filter]'));
+      const moreItems = Array.from(document.querySelectorAll('#more-posts-list .more-post-item'));
+      moreBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const lang = btn.dataset.moreFilter || 'all';
+          moreBtns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          moreItems.forEach((li) => {
+            li.hidden = lang !== 'all' && li.dataset.lang !== lang;
+          });
+        });
+      });
 
       // Scroll-spy for desktop TOC
       const tocLinks = Array.from(document.querySelectorAll('.toc-aside a[data-toc]'));
