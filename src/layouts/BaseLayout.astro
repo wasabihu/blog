@@ -33,12 +33,16 @@ const htmlLang = lang === 'zh' ? 'zh-CN' : 'en';
 
 const homeHref = withBase('/');
 const projectsHref = withBase('/projects/');
+const workHref = withBase('/work/');
+const auditHref = withBase('/audit/');
 const aboutHref = withBase('/about/');
 const rssHref = withBase('/rss.xml');
 const llmsHref = withBase('/llms.txt');
 
 const isHome = pathname === homeHref || pathname === homeHref.replace(/\/$/, '');
 const isProjects = pathname.startsWith(projectsHref);
+const isWork = pathname.startsWith(workHref);
+const isAudit = pathname.startsWith(auditHref);
 const isAbout = pathname.startsWith(aboutHref);
 ---
 
@@ -70,7 +74,7 @@ const isAbout = pathname.startsWith(aboutHref);
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={resolvedOgImage} />
 
-    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+    {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
 
     <script is:inline>
       (() => {
@@ -91,6 +95,8 @@ const isAbout = pathname.startsWith(aboutHref);
         <nav class="nav-group" aria-label="Primary navigation">
           <a class:list={['nav-link', { active: isHome }]} href={homeHref}>Articles</a>
           <a class:list={['nav-link', { active: isProjects }]} href={projectsHref}>Projects</a>
+          <a class:list={['nav-link', { active: isWork }]} href={workHref}>Work</a>
+          <a class:list={['nav-link', { active: isAudit }]} href={auditHref}>Audit</a>
           <a class:list={['nav-link', { active: isAbout }]} href={aboutHref}>About</a>
           <a class="icon-btn" href={rssHref} title="RSS Feed" aria-label="RSS Feed">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -117,6 +123,8 @@ const isAbout = pathname.startsWith(aboutHref);
       <div class="footer-inner">
         <span>© {new Date().getUTCFullYear()} {SITE.author} · Built with Astro &amp; GitHub Pages</span>
         <div class="footer-links">
+          <a href={workHref}>Work</a>
+          <a href={auditHref}>Security Audit</a>
           <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
           <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X ({SITE.xHandle})</a>
           <a href={rssHref}>RSS</a>

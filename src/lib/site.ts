@@ -26,6 +26,18 @@ export const SITE = {
   },
 } as const;
 
+export const AUDIT = {
+  launchPriceUsd: 799,
+  deepPriceUsd: 1199,
+  turnaroundLabel: '48 hours',
+  email: 'wasabi.net@gmail.com',
+  intakeSubjectLaunch: '[48h Async Audit — $799] Pre-Launch Security Check',
+  intakeSubjectDeep: '[48h Async Audit — $1,199] Deep Auth + AI/Agent Check',
+  checkoutUrlLaunch: '',
+  checkoutUrlDeep: '',
+  zeroInkUrl: 'https://zeroink.tidyuse.com/pricing/',
+} as const;
+
 export const PROJECTS = [
   {
     name: 'sessfork',

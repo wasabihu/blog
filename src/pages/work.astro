@@ -1,0 +1,525 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AUDIT, SITE, absoluteUrl, withBase } from '../lib/site';
+
+const auditHref = withBase('/audit/');
+const projectsHref = withBase('/projects/');
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: SITE.author,
+  url: absoluteUrl('/work/'),
+  email: `mailto:${SITE.email}`,
+  sameAs: [SITE.githubUrl, SITE.xUrl],
+  makesOffer: [
+    {
+      '@type': 'Offer',
+      name: '48-Hour Async AI & SaaS Pre-Launch Security Audit',
+      price: String(AUDIT.launchPriceUsd),
+      priceCurrency: 'USD',
+      url: absoluteUrl('/audit/'),
+    },
+    {
+      '@type': 'Offer',
+      name: 'Deep Auth + AI/Agent Security Audit',
+      price: String(AUDIT.deepPriceUsd),
+      priceCurrency: 'USD',
+      url: absoluteUrl('/audit/'),
+    },
+    {
+      '@type': 'Offer',
+      name: 'ZeroInk Privacy Suite (Lifetime)',
+      price: '19',
+      priceCurrency: 'USD',
+      url: AUDIT.zeroInkUrl,
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title={`Work With Wasabi — Security Audits, Privacy Tools & Rust AI Infra`}
+  description="Fixed-scope 48-hour async AI & SaaS security audits, browser-local privacy tools (ZeroInk), and zero-bloat Rust MCP engineering sprints."
+  ogImage="/images/og-work-hub.png"
+  canonicalPath="/work/"
+  jsonLd={jsonLd}
+>
+  <section class="specimen-banner" aria-labelledby="work-heading">
+    <div class="specimen-meta">
+      <span class="mono-line">100% ASYNC WRITTEN COLLABORATION · UTC+8 · ZERO MEETINGS REQUIRED</span>
+      <span class="mono-line">DIRECT: <a href={`mailto:${SITE.email}`}>{SITE.email}</a></span>
+    </div>
+    <h1 id="work-heading">Wasabi — Rust AI Infrastructure &amp; Pre-Launch Security</h1>
+    <p class="specimen-desc">
+      I build deterministic, zero-bloat security and browser infrastructure in Rust &amp; Python — and help lean teams ship AI-built SaaS, MCP servers, and privacy-sensitive workflows without leaking customer data or blowing up production.
+    </p>
+    <div class="specimen-actions">
+      <a class="btn-specimen-primary" href={auditHref}>Book a 48h Security Audit</a>
+      <a class="btn-specimen-link" href={AUDIT.zeroInkUrl} target="_blank" rel="noopener noreferrer">
+        Explore ZeroInk Privacy Suite ↗
+      </a>
+    </div>
+  </section>
+
+  <section class="hub-section" aria-labelledby="offers-heading">
+    <div class="section-bar">
+      <h2 id="offers-heading" class="section-title">How We Can Work Together</h2>
+    </div>
+    <div class="offers-grid">
+      <article class="offer-card offer-card-featured">
+        <div class="offer-top">
+          <h3>48h Async AI &amp; SaaS Security Audit</h3>
+          <span class="offer-price mono-num">${AUDIT.launchPriceUsd} / ${AUDIT.deepPriceUsd}</span>
+        </div>
+        <p class="offer-copy">
+          Fixed-scope pre-launch review for Next.js, Supabase, Stripe/Creem, and AI Agent/MCP backends. Catch multi-tenant IDOR, RLS gaps, exposed keys, webhook flaws, and tool-privilege escapes before customers hit production.
+        </p>
+        <ul class="offer-list">
+          <li>Written PoC report with redacted evidence &amp; explicit coverage matrix</li>
+          <li>Remediation snippets ($799) or merge-ready patch diffs ($1,199) + 1 free re-check</li>
+          <li>100% async via GitHub + email — no discovery calls or retainers</li>
+        </ul>
+        <div class="offer-foot">
+          <a class="btn-primary-solid" href={auditHref}>View Scope &amp; Book</a>
+        </div>
+      </article>
+
+      <article class="offer-card">
+        <div class="offer-top">
+          <h3>ZeroInk Privacy Suite</h3>
+          <span class="offer-price mono-num">$19 · Launch $9.50</span>
+        </div>
+        <p class="offer-copy">
+          100% browser-local PDF &amp; DOCX physical redaction with 300 DPI pixel destruction, COOP/COEP sandbox isolation, zero file uploads, and native macOS screenshot redaction.
+        </p>
+        <ul class="offer-list">
+          <li>Free 30 pages in browser — verify 0-byte upload in DevTools</li>
+          <li>Strips Word hidden revisions, comments, people metadata &amp; PDF annotations</li>
+          <li>One-time lifetime unlock (no recurring SaaS tax)</li>
+        </ul>
+        <div class="offer-foot">
+          <a class="btn-outline" href={AUDIT.zeroInkUrl} target="_blank" rel="noopener noreferrer">
+            Open ZeroInk Pricing ↗
+          </a>
+        </div>
+      </article>
+
+      <article class="offer-card">
+        <div class="offer-top">
+          <h3>Async Rust MCP &amp; Agent Infra Sprints</h3>
+          <span class="offer-price mono-num">1–2 Weeks · Retainer</span>
+        </div>
+        <p class="offer-copy">
+          Replace bloated Node.js/Python MCP wrappers with sub-megabyte static Rust binaries, isolated CDP browser auth pipelines, or air-gapped local KB firewalls.
+        </p>
+        <ul class="offer-list">
+          <li>Cross-platform macOS/Linux/Windows CI + reproducible benchmarks</li>
+          <li>Zero-secret-echo tool surfaces &amp; adversarial verification probes</li>
+          <li>Delivered as specs, benchmarks, and merge-ready PRs</li>
+        </ul>
+        <div class="offer-foot">
+          <a class="btn-outline" href={projectsHref}>Review Open-Source Stack</a>
+          <a class="text-action" href={`mailto:${SITE.email}?subject=${encodeURIComponent('[Async Sprint Inquiry] Rust MCP / Agent Infra')}`}>
+            Email Brief
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="hub-section" aria-labelledby="proof-heading">
+    <div class="section-bar">
+      <h2 id="proof-heading" class="section-title">Verifiable Public Engineering Proof</h2>
+    </div>
+    <div class="proof-table-wrap">
+      <table class="proof-table">
+        <thead>
+          <tr>
+            <th scope="col">System</th>
+            <th scope="col">Verified Public Evidence</th>
+            <th scope="col">Security &amp; Runtime Properties</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <a class="proof-link" href="https://github.com/wasabihu/sessfork" target="_blank" rel="noopener noreferrer">
+                sessfork ↗
+              </a>
+            </td>
+            <td class="mono-num">
+              ~929 KiB Rust MCP (v0.3.2) · -90.7% RAM &amp; 2.76× faster (reproduced by <code>lexmount/moli</code>) · 160 parallel agents on 24 GB RAM
+            </td>
+            <td>
+              20/20 live adversarial security checks (75+ vectors), domain-scoped auth isolation, zero-secret-echo tool surface, fail-closed upload staging.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <a class="proof-link" href="https://github.com/wasabihu/kbwall" target="_blank" rel="noopener noreferrer">
+                kbwall ↗
+              </a>
+            </td>
+            <td class="mono-num">
+              ~1 MB single Rust binary · zero Tokio · zero TLS · Glama listed
+            </td>
+            <td>
+              <code>#![forbid(unsafe_code)]</code>, strict read-only loopback firewall blocking index writes and destructive calls.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <a class="proof-link" href="https://github.com/wasabihu/claimcite" target="_blank" rel="noopener noreferrer">
+                claimcite ↗
+              </a>
+            </td>
+            <td class="mono-num">
+              PyPI v0.9.0 · GitHub Marketplace Action · zero runtime dependencies
+            </td>
+            <td>
+              Deterministic verification against CrossRef, PubMed, arXiv, and local corpora with SARIF &amp; tamper-evident proof bundles.
+            </td>
+          </tr>
+          <tr>
+            <td>Upstream Merged PRs</td>
+            <td>
+              <code>xerj-org/xerj</code> (#3457, #3527, #3372), <code>lexmount/moli</code> (#3470), <code>d2lang/d2</code> (#2976), <code>ruvnet/ruflo</code> (#5001), <code>a-r-j/graphein</code> (#521)
+            </td>
+            <td>
+              Atomic persistence durability, snapshot fsync batching, unmapped sub-field fixes, accessibility motion support.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="hub-section contact-strip" aria-labelledby="contact-heading">
+    <div>
+      <h2 id="contact-heading" class="contact-title">Prefer Async Text Across Time Zones</h2>
+      <p class="contact-desc">
+        No calendar links, no sales calls. Send a short scope brief, repo link, or question in writing — I reply within 12 hours with a clear yes/no, scope boundary, or concrete next step.
+      </p>
+    </div>
+    <div class="contact-links">
+      <a class="btn-outline" href={`mailto:${SITE.email}`}>{SITE.email}</a>
+      <a class="btn-outline" href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X {SITE.xHandle}</a>
+      <a class="btn-outline" href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .specimen-banner {
+    background: linear-gradient(180deg, #1C458E 0%, #113B7D 33%, #102C6A 67%, #0E235E 100%);
+    color: #F4F3FA;
+    border: 1px solid rgba(244, 243, 250, 0.2);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    margin-bottom: 40px;
+  }
+
+  .specimen-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(244, 243, 250, 0.24);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(244, 243, 250, 0.72);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .specimen-meta a {
+    color: #F4F3FA;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .specimen-banner h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.7rem, 3.1vw, 2.25rem);
+    line-height: 1.22;
+    font-weight: 700;
+    color: #F4F3FA;
+  }
+
+  .specimen-desc {
+    margin: 0 0 22px;
+    max-width: 72ch;
+    font-size: 16px;
+    line-height: 1.65;
+    color: rgba(244, 243, 250, 0.84);
+  }
+
+  .specimen-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+  }
+
+  .btn-specimen-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    background: #F4F3FA;
+    color: #181C2E;
+    font-size: 14.5px;
+    font-weight: 650;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  .btn-specimen-link {
+    font-size: 14.5px;
+    font-weight: 550;
+    color: #F4F3FA;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  .btn-specimen-primary:focus-visible,
+  .btn-specimen-link:focus-visible,
+  .specimen-meta a:focus-visible {
+    outline: 2px solid #F4F3FA;
+    outline-offset: 3px;
+  }
+
+  .btn-primary-solid:focus-visible,
+  .btn-outline:focus-visible,
+  .text-action:focus-visible,
+  .proof-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) {
+    .btn-specimen-primary:hover,
+    .btn-specimen-link:hover {
+      opacity: 0.88;
+    }
+  }
+
+  .hub-section {
+    margin-bottom: 48px;
+  }
+
+  .offers-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .offer-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 22px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+  }
+
+  .offer-card-featured {
+    border-color: color-mix(in srgb, var(--accent) 42%, var(--border));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .offer-top {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .offer-top h3 {
+    margin: 0;
+    font-size: 17.5px;
+    line-height: 1.35;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .offer-price {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--accent);
+  }
+
+  .mono-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .offer-copy {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--text-secondary);
+  }
+
+  .offer-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 14px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .offer-foot {
+    margin-top: auto;
+    padding-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .btn-primary-solid {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 650;
+    transition: background 160ms var(--ease-out);
+  }
+
+  .btn-outline {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+  }
+
+  .text-action {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--link);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (hover: hover) {
+    .btn-primary-solid:hover {
+      background: var(--accent-hover);
+    }
+    .btn-outline:hover {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+    }
+  }
+
+  .proof-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+  }
+
+  .proof-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .proof-table th,
+  .proof-table td {
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+    line-height: 1.55;
+  }
+
+  .proof-table tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .proof-table th {
+    font-size: 12.5px;
+    font-weight: 650;
+    color: var(--text-muted);
+    background: var(--bg-subtle);
+  }
+
+  .proof-table code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+  }
+
+  .proof-link {
+    font-weight: 650;
+    color: var(--link);
+    white-space: nowrap;
+  }
+
+  .contact-strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 24px;
+    padding: 22px 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .contact-title {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  .contact-desc {
+    margin: 0;
+    max-width: 60ch;
+    font-size: 14.5px;
+    color: var(--text-secondary);
+  }
+
+  .contact-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  @media (max-width: 900px) {
+    .offers-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .specimen-banner {
+      padding: 22px 18px;
+    }
+    .contact-strip {
+      padding: 18px;
+    }
+  }
+</style>

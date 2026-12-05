@@ -1,0 +1,1021 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { AUDIT, SITE, absoluteUrl, withBase } from '../lib/site';
+
+const workHref = withBase('/work/');
+const hasDirectCheckout = Boolean(AUDIT.checkoutUrlLaunch || AUDIT.checkoutUrlDeep);
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'Service',
+  name: '48-Hour Async Pre-Launch AI & SaaS Security Audit',
+  provider: {
+    '@type': 'Person',
+    name: SITE.author,
+    url: absoluteUrl('/work/'),
+    email: `mailto:${SITE.email}`,
+  },
+  serviceType: 'Application & AI Agent Security Audit',
+  areaServed: 'Worldwide (100% Async)',
+  url: absoluteUrl('/audit/'),
+  offers: [
+    {
+      '@type': 'Offer',
+      name: 'Launch Pre-Check',
+      price: String(AUDIT.launchPriceUsd),
+      priceCurrency: 'USD',
+    },
+    {
+      '@type': 'Offer',
+      name: 'Deep Auth + AI/Agent Audit',
+      price: String(AUDIT.deepPriceUsd),
+      priceCurrency: 'USD',
+    },
+  ],
+};
+---
+
+<BaseLayout
+  title="48-Hour Async AI & SaaS Security Audit — Wasabi"
+  description="Fixed-scope pre-launch security review for AI-built SaaS, Next.js/Supabase apps, and MCP/Agent backends. Redacted PoC report in 48 hours ($799) or deep AI/MCP review with merge-ready patches ($1,199). Zero calls."
+  ogImage="/images/og-security-audit.png"
+  canonicalPath="/audit/"
+  jsonLd={jsonLd}
+>
+  <section class="audit-banner" aria-labelledby="audit-title">
+    <div class="audit-spec-bar">
+      <span class="mono-num">48H TURNAROUND · ${AUDIT.launchPriceUsd} / ${AUDIT.deepPriceUsd} FIXED · 100% ASYNC WRITTEN · 1 FREE RE-CHECK</span>
+      <span>NO CALLS REQUIRED</span>
+    </div>
+    <h1 id="audit-title">48-Hour Async Pre-Launch Security Audit</h1>
+    <p class="audit-lead">
+      Built for indie founders and lean engineering teams shipping fast with Cursor, Claude Code, Next.js, Supabase, Stripe/Creem, and AI Agents/MCP. Catch multi-tenant leaks, broken auth, exposed keys, and tool-privilege escapes before paying customers hit production.
+    </p>
+    <div class="audit-cta-row">
+      <a class="btn-banner-primary" href="#book">Book a 48h Audit</a>
+      <a class="btn-banner-link" href="#deliverable">See sample finding format ↓</a>
+    </div>
+  </section>
+
+  <section class="audit-section" aria-labelledby="checks-title">
+    <div class="section-bar">
+      <h2 id="checks-title" class="section-title">What Gets Checked First</h2>
+    </div>
+    <div class="checks-grid">
+      <article class="check-card">
+        <h3>1. Multi-Tenant IDOR &amp; RLS Isolation</h3>
+        <p>
+          Cross-tenant reads/writes via unscoped IDs, missing Supabase Row-Level Security policies, server-action privilege drift, and GraphQL/JSON soft-200 partial object leaks.
+        </p>
+      </article>
+      <article class="check-card">
+        <h3>2. Client Bundles, Source Maps &amp; Secrets</h3>
+        <p>
+          Service-role keys or admin tokens leaking into <code>NEXT_PUBLIC_*</code> bundles, public source maps, misconfigured CORS/CSRF, and unauthenticated admin or debug routes.
+        </p>
+      </article>
+      <article class="check-card">
+        <h3>3. Payment, Webhook &amp; Credit Integrity</h3>
+        <p>
+          Missing Stripe/Creem HMAC signature checks, replayable checkout callbacks, client-trusted pricing or quota parameters, and race conditions on credit grants.
+        </p>
+      </article>
+      <article class="check-card">
+        <h3>4. AI Agent, MCP &amp; File-Boundary Escapes</h3>
+        <p>
+          Indirect prompt injection reaching mutating tools, symlink/path traversal in upload or sandbox paths, SSRF into metadata endpoints, and token/cookie echo into LLM context.
+        </p>
+      </article>
+      <article class="check-card">
+        <h3>5. Silent AI-Refactor Regressions</h3>
+        <p>
+          Auth middleware bypassed on new endpoints, weakened error handling, disabled security checks, or deleted test assertions introduced during rapid AI-assisted coding sprints.
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="audit-section" aria-labelledby="tiers-title">
+    <div class="section-bar">
+      <h2 id="tiers-title" class="section-title">Fixed-Scope Packages</h2>
+    </div>
+    <div class="tiers-grid">
+      <article class="tier-card">
+        <div class="tier-head">
+          <div>
+            <h3>Launch Pre-Check</h3>
+            <p class="tier-sub">For solo SaaS founders before public launch or paid onboarding</p>
+          </div>
+          <div class="tier-price mono-num">${AUDIT.launchPriceUsd}<span>fixed · 48h</span></div>
+        </div>
+        <ul class="tier-list">
+          <li>1 repository (up to 25k security-critical LoC) + 1 client-owned staging URL</li>
+          <li>Auth &amp; session lifecycle, multi-tenant/IDOR &amp; Supabase RLS isolation</li>
+          <li>Stripe/Creem webhooks, credit ledger integrity, CORS/CSRF/SSRF &amp; client secret leaks</li>
+          <li>Severity-ranked Markdown/PDF report with minimal redacted PoCs (<code>&lt;REDACTED&gt;</code>) &amp; remediation snippets</li>
+          <li>Explicit <strong>Tested vs. Not Tested</strong> boundary table + <strong>1 free re-check</strong> within 7 days</li>
+        </ul>
+        <div class="tier-foot">
+          <a class="btn-outline-action" href="#book" data-pick-tier="launch">Select Launch Pre-Check (${AUDIT.launchPriceUsd})</a>
+        </div>
+      </article>
+
+      <article class="tier-card tier-card-recommended">
+        <div class="tier-head">
+          <div>
+            <h3>Deep Auth + AI/Agent Audit</h3>
+            <p class="tier-sub">Recommended for AI Agents, MCP backends &amp; B2B multi-tenant SaaS</p>
+          </div>
+          <div class="tier-price mono-num">${AUDIT.deepPriceUsd}<span>fixed · 48–72h</span></div>
+        </div>
+        <ul class="tier-list">
+          <li>Everything in Launch Pre-Check, expanded up to 50k security-critical LoC</li>
+          <li>Full MCP / LLM tool-privilege boundary, prompt-to-tool execution, and file/sandbox confinement audit</li>
+          <li><strong>Merge-ready minimal fix patches / diffs</strong> for every Critical &amp; High finding</li>
+          <li><strong>SHA-256 signed Point-in-Time Completion Summary</strong> for B2B buyer due diligence (not SOC 2 / ISO certification)</li>
+          <li>1 free post-patch verification pass within 7 days</li>
+        </ul>
+        <div class="tier-foot">
+          <a class="btn-solid-action" href="#book" data-pick-tier="deep">Select Deep Audit (${AUDIT.deepPriceUsd})</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="audit-section" aria-labelledby="roe-title">
+    <div class="section-bar">
+      <h2 id="roe-title" class="section-title">Fixed Scope &amp; Rules of Engagement</h2>
+    </div>
+    <div class="roe-grid">
+      <div class="roe-box">
+        <h3>In-Scope &amp; Confidentiality</h3>
+        <ul>
+          <li>Client-owned repositories, branches, and non-production staging URLs authorized in writing</li>
+          <li>Local offline source review + targeted reproduction only (source never sent to public scanners or training pipelines)</li>
+          <li>All secrets, tokens, and user PII scrubbed to <code>&lt;REDACTED&gt;</code> in reports</li>
+          <li>All local clones and artifacts deleted within 14 days of final delivery (or immediately on written request)</li>
+        </ul>
+      </div>
+      <div class="roe-box">
+        <h3>Explicitly Out of Scope</h3>
+        <ul>
+          <li>Production traffic disruption, DDoS, brute-force, or automated load stress testing</li>
+          <li>Third-party SaaS vendors, upstream dependencies outside your repo, or social engineering</li>
+          <li>Live video/voice meetings (all intake, clarification, and handoff stay 100% async written)</li>
+          <li>Formal compliance attestation (outputs support engineering fixes and due diligence, not SOC 2 / ISO 27001 audits)</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="deliverable" class="audit-section" aria-labelledby="sample-title">
+    <div class="section-bar">
+      <h2 id="sample-title" class="section-title">Sample Finding Format (Synthetic Example)</h2>
+    </div>
+    <div class="specimen-output">
+      <div class="specimen-output-head">
+        <span>SYNTHETIC EXAMPLE — REAL CLIENT REPORTS ARE STRICTLY CONFIDENTIAL</span>
+        <span>FORMAT: MARKDOWN + PATCH DIFF</span>
+      </div>
+      <pre class="specimen-pre"><code>## [HIGH] Cross-Tenant Invoice Export via Unscoped Org ID
+
+- Scope: Tenant Isolation / Authorization | Confidence: Verified (Staging Repro)
+- Location: src/app/api/invoices/[id]/export/route.ts:42-61
+
+### Why It Matters
+Authenticated users in Tenant B can export Tenant A PDF invoices by supplying a valid invoice UUID.
+No membership check is performed against `session.orgId` before fetching the signed storage object.
+
+### Minimal Reproduction (Redacted)
+curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
+  "https://staging.example.test/api/invoices/inv_9f2a.../export" -o /dev/null -w "%&#123;http_code&#125;\n"
+# Observed: 200 (Expected: 403 / 404)
+
+### Minimal Fix Patch
+- const invoice = await db.invoices.findUnique(&#123; where: &#123; id &#125; &#125;);
++ const invoice = await db.invoices.findFirst(&#123;
++   where: &#123; id, orgId: session.orgId &#125;,
++ &#125;);
+
+### Coverage Matrix (Excerpt)
+| Surface                         | Status     | Notes                                      |
+|---------------------------------|------------|--------------------------------------------|
+| Auth &amp; Multi-Tenant API Routes  | Tested     | 18 endpoints verified across 2 test tenants |
+| Stripe Webhook HMAC &amp; Replay    | Tested     | Verified invalid signature &amp; duplicate ID   |
+| Production Infrastructure / IAM | Not tested | Out of scope (client staging + repo only)  |</code></pre>
+    </div>
+  </section>
+
+  <section class="audit-section" aria-labelledby="track-title">
+    <div class="section-bar">
+      <h2 id="track-title" class="section-title">Verifiable Public Engineering &amp; Security Work</h2>
+    </div>
+    <div class="track-strip">
+      <p>
+        Judge the engineering discipline from public code and reproducible adversarial tests — not marketing claims:
+        <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">sessfork 20/20 live adversarial checks (75+ vectors) ↗</a> ·
+        <a href="https://github.com/wasabihu/kbwall" target="_blank" rel="noopener noreferrer">kbwall (<code>forbid(unsafe_code)</code>) ↗</a> ·
+        <a href="https://github.com/wasabihu/claimcite" target="_blank" rel="noopener noreferrer">claimcite deterministic verifier ↗</a> ·
+        <a href="https://zeroink.tidyuse.com" target="_blank" rel="noopener noreferrer">ZeroInk zero-upload redactor ↗</a> ·
+        <a href={workHref}>Full commercial hub</a>
+      </p>
+    </div>
+  </section>
+
+  <section id="book" class="audit-section" aria-labelledby="book-title">
+    <div class="section-bar">
+      <h2 id="book-title" class="section-title">Start an Async Audit Request (2 Minutes, Zero Calls)</h2>
+    </div>
+    <div class="intake-shell">
+      <form class="intake-form" id="audit-intake-form">
+        <fieldset class="intake-fieldset">
+          <legend>1. Select Fixed Package</legend>
+          <div class="radio-row">
+            <label class="radio-card">
+              <input type="radio" name="tier" value="launch" checked />
+              <span>
+                <strong>Launch Pre-Check</strong>
+                <small class="mono-num">${AUDIT.launchPriceUsd} · 48h · ≤ 25k LoC</small>
+              </span>
+            </label>
+            <label class="radio-card">
+              <input type="radio" name="tier" value="deep" />
+              <span>
+                <strong>Deep Auth + AI/Agent</strong>
+                <small class="mono-num">${AUDIT.deepPriceUsd} · 48–72h · ≤ 50k LoC + Patches</small>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="intake-fieldset">
+          <legend>2. Primary Stack</legend>
+          <div class="check-pills">
+            <label class="check-pill"><input type="checkbox" name="stack" value="Next.js / TypeScript" checked /><span>Next.js / TypeScript</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="Supabase / Postgres RLS" /><span>Supabase / Postgres RLS</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="Stripe / Creem Billing" /><span>Stripe / Creem Billing</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="MCP / AI Agent Tools" /><span>MCP / AI Agent Tools</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="Python / FastAPI" /><span>Python / FastAPI</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="Rust / Workers" /><span>Rust / Workers</span></label>
+          </div>
+        </fieldset>
+
+        <div class="inputs-row">
+          <div class="field-wrap">
+            <label for="repo-input">Repo / Product Name (no secrets needed)</label>
+            <input id="repo-input" type="text" placeholder="e.g. github.com/acme/saas-app (private)" autocomplete="off" />
+          </div>
+          <div class="field-wrap">
+            <label for="staging-input">Staging URL (optional)</label>
+            <input id="staging-input" type="text" inputmode="url" placeholder="https://staging.yourapp.com" autocomplete="off" />
+          </div>
+          <div class="field-wrap">
+            <label for="date-input">Target Launch Date (optional)</label>
+            <input id="date-input" type="text" placeholder="e.g. Next Tuesday / ASAP" autocomplete="off" />
+          </div>
+        </div>
+      </form>
+
+      <div class="intake-preview-box">
+        <div class="preview-head">
+          <span>Async Request Preview (100% Client-Side)</span>
+          <span class="mono-num" id="copy-status" aria-live="polite"></span>
+        </div>
+        <pre class="preview-pre" id="intake-preview"></pre>
+        <div class="intake-actions">
+          <a class="btn-solid-action" id="mailto-btn" href={`mailto:${SITE.email}`}>
+            Open Pre-Filled Email ({SITE.email})
+          </a>
+          {hasDirectCheckout && (
+            <a
+              class="btn-outline-action"
+              id="checkout-btn"
+              href={AUDIT.checkoutUrlLaunch || AUDIT.checkoutUrlDeep}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Pay Directly via Checkout ↗
+            </a>
+          )}
+          <button type="button" class="btn-outline-action" id="copy-intake-btn">
+            Copy Request Text
+          </button>
+        </div>
+        <ol class="timeline-steps">
+          <li><strong>Step 1 (Today):</strong> Send the scope brief via email — no calls or slide decks.</li>
+          <li><strong>Step 2 (&le; 12h):</strong> I confirm exact scope boundaries, reply with the 1-page agreement + payment link.</li>
+          <li><strong>Step 3 (48h Clock):</strong> Grant read-only repo + staging test accounts; receive your report in 48h (plus merge-ready patches on Deep Audit).</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="audit-section" aria-labelledby="faq-title">
+    <div class="section-bar">
+      <h2 id="faq-title" class="section-title">Frequently Asked Questions</h2>
+    </div>
+    <div class="faq-list">
+      <details class="faq-item">
+        <summary>Why 100% async written only — no kickoff or handoff calls?</summary>
+        <p>
+          Calls across time zones burn hours that are better spent reading authorization paths and testing edge cases. Written scopes prevent ambiguity, create an exact paper trail, and deliver fixed pricing below traditional agencies.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>What happens if no Critical or High vulnerabilities are found?</summary>
+        <p>
+          You still receive the complete security check report documenting every surface verified, any Medium/Low hardening notes, and the explicit Tested vs. Not Tested matrix — giving you concrete proof before launch.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>How is source code confidentiality handled?</summary>
+        <p>
+          Code is inspected strictly in an isolated local workspace. Your repository is never uploaded to public cloud scanners or model training pipelines, and all local clones/artifacts are purged within 14 days of final delivery.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>When does the 48-hour clock actually start?</summary>
+        <p>
+          The clock starts as soon as prepayment clears and I confirm working read-only repository access plus staging test accounts. If I miss the agreed window, you get a pro-rated refund or full cancellation option.
+        </p>
+      </details>
+      <details class="faq-item">
+        <summary>Can we sign a mutual confidentiality &amp; scope agreement before sharing code?</summary>
+        <p>
+          Yes. Every booking starts with a crisp 1-page Fixed-Scope &amp; Mutual Confidentiality Agreement (accepted in writing by email reply) before you grant any repository or staging access.
+        </p>
+      </details>
+    </div>
+  </section>
+</BaseLayout>
+
+<script
+  is:inline
+  define:vars={{
+    auditEmail: AUDIT.email,
+    launchPrice: AUDIT.launchPriceUsd,
+    deepPrice: AUDIT.deepPriceUsd,
+    subjectLaunch: AUDIT.intakeSubjectLaunch,
+    subjectDeep: AUDIT.intakeSubjectDeep,
+    checkoutLaunch: AUDIT.checkoutUrlLaunch,
+    checkoutDeep: AUDIT.checkoutUrlDeep,
+  }}
+>
+  (() => {
+    const form = document.getElementById('audit-intake-form');
+    const previewEl = document.getElementById('intake-preview');
+    const mailtoBtn = document.getElementById('mailto-btn');
+    const checkoutBtn = document.getElementById('checkout-btn');
+    const copyBtn = document.getElementById('copy-intake-btn');
+    const copyStatus = document.getElementById('copy-status');
+    const repoInput = document.getElementById('repo-input');
+    const stagingInput = document.getElementById('staging-input');
+    const dateInput = document.getElementById('date-input');
+
+    if (!form || !previewEl || !mailtoBtn || !copyBtn) return;
+
+    let copyTimer = null;
+
+    function clearCopyStatus() {
+      if (copyTimer) {
+        clearTimeout(copyTimer);
+        copyTimer = null;
+      }
+      if (copyStatus) copyStatus.textContent = '';
+    }
+
+    function buildPayload() {
+      clearCopyStatus();
+      const tierRadio = form.querySelector('input[name="tier"]:checked');
+      const tier = tierRadio ? tierRadio.value : 'launch';
+      const isDeep = tier === 'deep';
+      const tierLabel = isDeep
+        ? `Deep Auth + AI/Agent Audit ($${deepPrice} fixed, 48-72h)`
+        : `Launch Pre-Check ($${launchPrice} fixed, 48h)`;
+      const subject = isDeep ? subjectDeep : subjectLaunch;
+
+      const stacks = Array.from(form.querySelectorAll('input[name="stack"]:checked')).map((el) => el.value);
+      const repo = (repoInput && repoInput.value.trim()) || '<repo-url-or-product-name>';
+      const staging = (stagingInput && stagingInput.value.trim()) || '<none / repo-only>';
+      const targetDate = (dateInput && dateInput.value.trim()) || '<flexible>';
+
+      const body = [
+        'Hi Wasabi,',
+        '',
+        'I would like to book an async pre-launch security audit:',
+        `- Package: ${tierLabel}`,
+        `- Stack: ${stacks.length ? stacks.join(', ') : 'To be shared'}`,
+        `- Repo / Product: ${repo}`,
+        `- Staging URL: ${staging}`,
+        `- Target Launch: ${targetDate}`,
+        '',
+        'Please reply with the 1-page written scope agreement and payment link so we can grant read-only access.',
+      ].join('\n');
+
+      previewEl.textContent = `Subject: ${subject}\n\n${body}`;
+      mailtoBtn.setAttribute(
+        'href',
+        `mailto:${auditEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+      );
+
+      if (checkoutBtn) {
+        const nextUrl = isDeep ? checkoutDeep || checkoutLaunch : checkoutLaunch || checkoutDeep;
+        if (nextUrl) checkoutBtn.setAttribute('href', nextUrl);
+      }
+    }
+
+    form.addEventListener('input', buildPayload);
+    form.addEventListener('change', buildPayload);
+
+    document.querySelectorAll('[data-pick-tier]').forEach((el) => {
+      el.addEventListener('click', () => {
+        const val = el.getAttribute('data-pick-tier');
+        const targetRadio = form.querySelector(`input[name="tier"][value="${val}"]`);
+        if (targetRadio) {
+          targetRadio.checked = true;
+          buildPayload();
+          targetRadio.focus({ preventScroll: true });
+        }
+      });
+    });
+
+    copyBtn.addEventListener('click', async () => {
+      clearCopyStatus();
+      try {
+        await navigator.clipboard.writeText(previewEl.textContent || '');
+        if (copyStatus) copyStatus.textContent = 'Copied';
+      } catch {
+        if (copyStatus) copyStatus.textContent = 'Select preview text to copy';
+      }
+      copyTimer = setTimeout(() => {
+        copyTimer = null;
+        if (copyStatus) copyStatus.textContent = '';
+      }, 2200);
+    });
+
+    buildPayload();
+  })();
+</script>
+
+<style>
+  .audit-banner {
+    background: linear-gradient(180deg, #1C458E 0%, #113B7D 33%, #102C6A 67%, #0E235E 100%);
+    color: #F4F3FA;
+    border: 1px solid rgba(244, 243, 250, 0.22);
+    border-radius: var(--radius-lg);
+    padding: 32px;
+    margin-bottom: 40px;
+  }
+
+  .audit-spec-bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 16px;
+    padding-bottom: 16px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid rgba(244, 243, 250, 0.24);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: rgba(244, 243, 250, 0.74);
+  }
+
+  .mono-num {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .audit-banner h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.75rem, 3.2vw, 2.35rem);
+    line-height: 1.2;
+    font-weight: 700;
+    color: #F4F3FA;
+  }
+
+  .audit-lead {
+    margin: 0 0 22px;
+    max-width: 72ch;
+    font-size: 16px;
+    line-height: 1.65;
+    color: rgba(244, 243, 250, 0.85);
+  }
+
+  .audit-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 20px;
+  }
+
+  .btn-banner-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    background: #F4F3FA;
+    color: #181C2E;
+    font-size: 14.5px;
+    font-weight: 650;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  .btn-banner-link {
+    font-size: 14.5px;
+    font-weight: 550;
+    color: #F4F3FA;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    transition: opacity 160ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .btn-banner-primary:hover,
+    .btn-banner-link:hover {
+      opacity: 0.88;
+    }
+  }
+
+  .audit-section {
+    margin-bottom: 48px;
+  }
+
+  .checks-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 14px;
+  }
+
+  .check-card {
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .check-card h3 {
+    margin: 0 0 8px;
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .check-card p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+    color: var(--text-secondary);
+  }
+
+  .check-card code,
+  .tier-list code,
+  .roe-box code,
+  .track-strip code {
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: var(--bg-subtle);
+  }
+
+  .tiers-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .tier-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .tier-card-recommended {
+    border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tier-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tier-head h3 {
+    margin: 0 0 4px;
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  .tier-sub {
+    margin: 0;
+    font-size: 13.5px;
+    color: var(--text-muted);
+  }
+
+  .tier-price {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .tier-price span {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+
+  .tier-list {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14.5px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .tier-foot {
+    margin-top: auto;
+    padding-top: 6px;
+  }
+
+  .btn-solid-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 650;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 160ms var(--ease-out);
+  }
+
+  .btn-outline-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 9px 15px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 160ms var(--ease-out), background 160ms var(--ease-out);
+  }
+
+  @media (hover: hover) {
+    .btn-solid-action:hover {
+      background: var(--accent-hover);
+    }
+    .btn-outline-action:hover {
+      border-color: var(--accent);
+      background: var(--bg-elevated);
+    }
+  }
+
+  .roe-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .roe-box {
+    padding: 20px 22px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .roe-box h3 {
+    margin: 0 0 10px;
+    font-size: 16px;
+    font-weight: 650;
+  }
+
+  .roe-box ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .specimen-output {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-elevated);
+  }
+
+  .specimen-output-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px 14px;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-subtle);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .specimen-pre {
+    margin: 0;
+    padding: 18px;
+    overflow-x: auto;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    line-height: 1.6;
+    background: var(--bg-code);
+    color: var(--text);
+  }
+
+  .track-strip {
+    padding: 18px 20px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .track-strip p {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+  }
+
+  .track-strip a {
+    color: var(--link);
+    font-weight: 550;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .intake-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 18px;
+    padding: 22px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .intake-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .intake-fieldset {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+
+  .intake-fieldset legend {
+    font-size: 13.5px;
+    font-weight: 650;
+    color: var(--text);
+    margin-bottom: 10px;
+    padding: 0;
+  }
+
+  .radio-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .radio-card {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    cursor: pointer;
+    transition: border-color 150ms var(--ease-out);
+  }
+
+  .radio-card:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .radio-card input {
+    margin-top: 3px;
+    accent-color: var(--accent);
+  }
+
+  .radio-card strong {
+    display: block;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .radio-card small {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  .check-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .check-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg-subtle);
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .check-pill input {
+    accent-color: var(--accent);
+  }
+
+  .inputs-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .field-wrap label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .field-wrap input {
+    width: 100%;
+    padding: 9px 11px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+  }
+
+  .btn-banner-primary:focus-visible,
+  .btn-banner-link:focus-visible {
+    outline: 2px solid #F4F3FA;
+    outline-offset: 3px;
+  }
+
+  .field-wrap input:focus-visible,
+  .btn-solid-action:focus-visible,
+  .btn-outline-action:focus-visible,
+  .radio-card:has(input:focus-visible),
+  .check-pill:has(input:focus-visible),
+  .faq-item summary:focus-visible,
+  .track-strip a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .intake-preview-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .preview-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  #copy-status {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .preview-pre {
+    margin: 0;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-code);
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+  }
+
+  .intake-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .timeline-steps {
+    margin: 4px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: var(--text-secondary);
+  }
+
+  .faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .faq-item {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--bg-elevated);
+    padding: 14px 18px;
+  }
+
+  .faq-item summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .faq-item p {
+    margin: 10px 0 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--text-secondary);
+  }
+
+  @media (max-width: 900px) {
+    .tiers-grid,
+    .roe-grid,
+    .intake-shell {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .audit-banner {
+      padding: 22px 18px;
+    }
+    .radio-row {
+      grid-template-columns: 1fr;
+    }
+    .intake-shell {
+      padding: 16px;
+    }
+    .tier-head {
+      flex-direction: column;
+    }
+    .tier-price {
+      text-align: left;
+    }
+  }
+</style>

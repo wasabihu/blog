@@ -25,6 +25,12 @@ export const GET: APIRoute = async () => {
     '',
     ...PROJECTS.map((p) => `- [${p.name}](${p.url}) (${p.badge}): ${p.summaryEn}`),
     '',
+    '## Products & Async Services',
+    '',
+    `- [Commercial Trust Hub](${absoluteUrl('/work/')}): Fixed-scope async security audits, local-first privacy tools, and Rust MCP engineering sprints.`,
+    `- [48-Hour Async AI & SaaS Security Audit](${absoluteUrl('/audit/')}): $799 Launch Pre-Check / $1,199 Deep Auth + AI/Agent Audit — 100% async written delivery, fixed scope, zero calls.`,
+    `- [ZeroInk Privacy Suite](https://zeroink.tidyuse.com/pricing/): Browser-local zero-upload PDF & DOCX physical redaction.`,
+    '',
     '## English Engineering Articles',
     '',
     ...enPosts.map(
