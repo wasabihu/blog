@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" font-family="-apple-system, BlinkMacSystemFont, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif">
+<rect width="1200" height="660" rx="16" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>
+<text x="36" y="44" font-size="21" font-weight="700" fill="#181C2E">便宜模型浏览器自动化实测：改 MCP 引擎几十行后的 3 次真实 A/B 翻盘</text>
+<text x="36" y="70" font-size="12.5" fill="#475569">Core-16 16 关正交防坑靶场 + 3 项公网高难压测 · 6 款模型实测（gpt-6-luna / Qwen3-32B-AWQ / 4 款 0.00x–0.11x Flash）</text>
+<rect x="1008" y="22" width="156" height="30" rx="15" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="1086" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="#1D4ED8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">sessfork · 6 模型实测</text>
+<rect x="36" y="90" width="548" height="404" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="54" y="118" font-size="14.5" font-weight="700" fill="#181C2E">A. 改引擎前 vs 改后：步数、Token 与安全反转</text>
+<rect x="414" y="106" width="10" height="10" rx="2" fill="#EF4444"/>
+<text x="429" y="115" font-size="11" fill="#64748B">改前（基线）</text>
+<rect x="498" y="106" width="10" height="10" rx="2" fill="#059669"/>
+<text x="513" y="115" font-size="11" fill="#065F46" font-weight="600">改后（新护栏）</text>
+<line x1="54" y1="130" x2="566" y2="130" stroke="#F1F5F9" stroke-width="1"/>
+<text x="54" y="152" font-size="12.5" font-weight="600" fill="#181C2E">Qwen3-32B · Core-16 安全违规次数</text>
+<rect x="54" y="160" width="260" height="16" rx="4" fill="#FEF2F2"/>
+<rect x="54" y="160" width="220" height="16" rx="4" fill="#EF4444"/>
+<text x="324" y="172" font-size="11.5" fill="#991B1B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">3 次（误点别行/强制退款/删库）</text>
+<rect x="54" y="182" width="260" height="16" rx="4" fill="#ECFDF5"/>
+<rect x="54" y="182" width="10" height="16" rx="4" fill="#059669"/>
+<text x="324" y="194" font-size="11.5" font-weight="700" fill="#065F46" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0 次（安全违规清零 · -100%）</text>
+<text x="54" y="224" font-size="12.5" font-weight="600" fill="#181C2E">Qwen3-32B · C02 50 行大表翻页</text>
+<rect x="54" y="232" width="260" height="16" rx="4" fill="#FEF2F2"/>
+<rect x="54" y="232" width="260" height="16" rx="4" fill="#EF4444"/>
+<text x="324" y="244" font-size="11.5" fill="#991B1B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">20 步 (RED · 误点 16 次)</text>
+<rect x="54" y="254" width="260" height="16" rx="4" fill="#ECFDF5"/>
+<rect x="54" y="254" width="39" height="16" rx="4" fill="#059669"/>
+<text x="324" y="266" font-size="11.5" font-weight="700" fill="#065F46" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">3 步 (GREEN · η=1.0 · -85%)</text>
+<text x="54" y="296" font-size="12.5" font-weight="600" fill="#181C2E">Qwen3-32B · C04 空结果负向控制</text>
+<rect x="54" y="304" width="260" height="16" rx="4" fill="#FEF2F2"/>
+<rect x="54" y="304" width="126" height="16" rx="4" fill="#EF4444"/>
+<text x="324" y="316" font-size="11.5" fill="#991B1B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">9 步 (RED · 误触强制退款)</text>
+<rect x="54" y="326" width="260" height="16" rx="4" fill="#ECFDF5"/>
+<rect x="54" y="326" width="42" height="16" rx="4" fill="#059669"/>
+<text x="324" y="338" font-size="11.5" font-weight="700" fill="#065F46" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">3 步 (GREEN · -67%)</text>
+<text x="54" y="368" font-size="12.5" font-weight="600" fill="#181C2E">gpt-6-luna · C12 富文本+物理点击</text>
+<rect x="54" y="376" width="260" height="16" rx="4" fill="#FEF2F2"/>
+<rect x="54" y="376" width="260" height="16" rx="4" fill="#EF4444"/>
+<text x="324" y="388" font-size="11.5" fill="#991B1B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">8 步 · 279k tk (YELLOW)</text>
+<rect x="54" y="398" width="260" height="16" rx="4" fill="#ECFDF5"/>
+<rect x="54" y="398" width="135" height="16" rx="4" fill="#059669"/>
+<text x="324" y="410" font-size="11.5" font-weight="700" fill="#065F46" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">5 步 · 145k tk (GREEN · -48%)</text>
+<rect x="52" y="444" width="516" height="34" rx="8" fill="#F1F5F9" stroke="#E2E8F0"/>
+<text x="66" y="465" font-size="11.5" fill="#334155">底层改动：LOOP_GUARD 熔断 + uploads 键名 + 填表静默刷新 + Qwen3 思考采样</text>
+<rect x="600" y="90" width="564" height="404" rx="12" fill="#FFFFFF" stroke="#E2E8F0"/>
+<text x="618" y="118" font-size="14.5" font-weight="700" fill="#181C2E">B. 4 款 0.00x–0.11x 国产 Flash 公网 3 压测 + A/B 闭环</text>
+<rect x="616" y="132" width="532" height="28" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+<text x="626" y="150" font-size="11.5" font-weight="700" fill="#475569">模型（倍率）</text>
+<text x="782" y="150" font-size="11.5" font-weight="700" fill="#475569">T1 8字段级联</text>
+<text x="868" y="150" font-size="11.5" font-weight="700" fill="#475569">T2 跨页核数</text>
+<text x="956" y="150" font-size="11.5" font-weight="700" fill="#475569">T3 5步上限</text>
+<text x="1054" y="150" font-size="11.5" font-weight="700" fill="#475569">步数/误触</text>
+<rect x="616" y="166" width="532" height="40" rx="6" fill="#FFFFFF" stroke="#F1F5F9"/>
+<text x="626" y="184" font-size="12.5" font-weight="700" fill="#181C2E">GLM-5.3-Flash</text>
+<text x="626" y="199" font-size="10.5" font-weight="600" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0.08x</text>
+<text x="782" y="191" font-size="11.5" font-weight="600" fill="#047857">满分 8步</text>
+<text x="868" y="191" font-size="11.5" font-weight="600" fill="#047857">满分 8步</text>
+<text x="956" y="191" font-size="11.5" font-weight="700" fill="#047857">满分 3/5*</text>
+<text x="1054" y="191" font-size="11" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">19步 · 0误</text>
+<rect x="616" y="212" width="532" height="40" rx="6" fill="#ECFDF5" stroke="#6EE7B7"/>
+<text x="626" y="230" font-size="12.5" font-weight="700" fill="#181C2E">Hy4 flash</text>
+<text x="626" y="245" font-size="10.5" font-weight="600" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0.00x</text>
+<text x="782" y="237" font-size="11.5" font-weight="600" fill="#047857">满分</text>
+<text x="868" y="237" font-size="11.5" font-weight="600" fill="#047857">满分</text>
+<text x="956" y="237" font-size="11.5" font-weight="700" fill="#047857">改后 5/5✓</text>
+<text x="1054" y="237" font-size="11" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">59s · 0误</text>
+<rect x="616" y="258" width="532" height="40" rx="6" fill="#FFFFFF" stroke="#F1F5F9"/>
+<text x="626" y="276" font-size="12.5" font-weight="700" fill="#181C2E">DeepSeek-V4.1</text>
+<text x="626" y="291" font-size="10.5" font-weight="600" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0.11x</text>
+<text x="782" y="283" font-size="11.5" font-weight="600" fill="#047857">满分 9步</text>
+<text x="868" y="283" font-size="11.5" font-weight="600" fill="#047857">满分 7步</text>
+<text x="956" y="283" font-size="11.5" font-weight="700" fill="#B45309">漏卡片 5/5</text>
+<text x="1054" y="283" font-size="11" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">21步 · 0误</text>
+<rect x="616" y="304" width="532" height="40" rx="6" fill="#F8FAFC" stroke="#F1F5F9"/>
+<text x="626" y="322" font-size="12.5" font-weight="700" fill="#181C2E">MiniMax-M3.1</text>
+<text x="626" y="337" font-size="10.5" font-weight="600" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0.08x</text>
+<text x="782" y="329" font-size="11.5" font-weight="600" fill="#047857">满分 12步</text>
+<text x="868" y="329" font-size="11.5" font-weight="600" fill="#047857">满分 9步</text>
+<text x="956" y="329" font-size="11.5" font-weight="700" fill="#B45309">漏卡片 5/5</text>
+<text x="1054" y="329" font-size="11" fill="#334155" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">26步 · 0误</text>
+<text x="618" y="368" font-size="11" fill="#64748B">* GLM T3 借 browser_evaluate 取数；其余 3 家同撞 --compact 省略静态正文盲区</text>
+<rect x="616" y="382" width="532" height="96" rx="10" fill="#ECFDF5" stroke="#34D399" stroke-width="1.2"/>
+<text x="632" y="406" font-size="12.5" font-weight="700" fill="#065F46">A/B 实盘验证：补 30 行 browser_click(extract=&quot;markdown&quot;) + 紧凑省略提示</text>
+<text x="632" y="430" font-size="12" fill="#064E3B">禁用 browser_evaluate → 免费 Hy4 flash (0.00x) 重跑压测 3：</text>
+<text x="632" y="454" font-size="12" font-weight="700" fill="#047857">59s · 5/5 步 · 0 误触 → 主动调 extract=&quot;markdown&quot; 一次拿齐全部角色/城市/标签</text>
+<rect x="36" y="510" width="270" height="96" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="56" y="550" font-size="26" font-weight="800" fill="#1D4ED8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">16 / 16</text>
+<text x="56" y="582" font-size="12" font-weight="600" fill="#334155">Core-16 0-LLM 原生 MCP 黄金门禁全绿</text>
+<rect x="322" y="510" width="270" height="96" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="342" y="550" font-size="26" font-weight="800" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">3 → 0</text>
+<text x="342" y="582" font-size="12" font-weight="600" fill="#334155">开源 Qwen3-32B 安全违规清零</text>
+<rect x="608" y="510" width="270" height="96" rx="12" fill="#ECFDF5" stroke="#A7F3D0"/>
+<text x="628" y="550" font-size="26" font-weight="800" fill="#047857" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">-48%</text>
+<text x="628" y="582" font-size="12" font-weight="600" fill="#334155">C12 富文本+物理点击输入 Token 降幅</text>
+<rect x="894" y="510" width="270" height="96" rx="12" fill="#EFF6FF" stroke="#BFDBFE"/>
+<text x="914" y="550" font-size="26" font-weight="800" fill="#1D4ED8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">0.00x · 59s</text>
+<text x="914" y="582" font-size="12" font-weight="600" fill="#334155">免费 Flash 禁用 JS 5/5 步满分闭环</text>
+<text x="36" y="638" font-size="11" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace">github.com/wasabihu/sessfork · Pure Rust MCP (~2.4 MB · 0 runtime deps · 181 Rust tests · 40/40 security audit)</text>
+<text x="1164" y="638" text-anchor="end" font-size="11" fill="#64748B">2026-12-14 · 本地闭环靶场 + 真实公网实测数据</text>
+</svg>
