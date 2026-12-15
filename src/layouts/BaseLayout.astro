@@ -84,6 +84,16 @@ const isAbout = pathname.startsWith(aboutHref);
         document.documentElement.dataset.theme = theme;
       })();
     </script>
+    <script is:inline>
+      (function () {
+        var el = document.createElement('script');
+        el.src =
+          'https://lf1-cdn-tos.bytegoofy.com/goofy/ttzz/push.js?e907da49bd426d311c9a4801a570983c275dccf48d900227667ee422791c0b21fd5c4a3974f9cd3eeb674bde712b4782cc4f323247d55c2ed2efd47b7c83521adc648ee828d46e7d3689a9c59fd080f6';
+        el.id = 'ttzz';
+        var s = document.getElementsByTagName('script')[0];
+        s.parentNode.insertBefore(el, s);
+      })(window);
+    </script>
   </head>
   <body>
     <header class="site-header">
