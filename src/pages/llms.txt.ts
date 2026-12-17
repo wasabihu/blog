@@ -29,6 +29,7 @@ export const GET: APIRoute = async () => {
     '',
     `- [Commercial Trust Hub](${absoluteUrl('/work/')}): Fixed-scope async security audits, local-first privacy tools, and Rust MCP engineering sprints.`,
     `- [48-Hour Async AI & SaaS Security Audit](${absoluteUrl('/audit/')}): $799 Launch Pre-Check / $1,199 Deep Auth + AI/Agent Audit — 100% async written delivery, fixed scope, zero calls.`,
+    `- [Free Open-Source MCP & AI Agent Security Clinic](${absoluteUrl('/audit/#oss-clinic')}): 1–2 free offline white-box security reviews per week for maintainer-submitted OSI open-source MCP/Agent repos (GitHub Private Vulnerability Reporting required).`,
     `- [ZeroInk Privacy Suite](https://zeroink.tidyuse.com/pricing/): Browser-local zero-upload PDF & DOCX physical redaction.`,
     '',
     '## English Engineering Articles',

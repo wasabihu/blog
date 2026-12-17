@@ -53,6 +53,7 @@ const jsonLd = {
     </p>
     <div class="audit-cta-row">
       <a class="btn-banner-primary" href="#book">Book a 48h Audit</a>
+      <a class="btn-banner-link" href="#oss-clinic">Free OSS MCP/Agent Clinic ({AUDIT.ossWeeklySlots}) ↓</a>
       <a class="btn-banner-link" href="#deliverable">See sample finding format ↓</a>
     </div>
   </section>
@@ -142,6 +143,54 @@ const jsonLd = {
     </div>
   </section>
 
+  <section id="oss-clinic" class="audit-section" aria-labelledby="oss-clinic-title">
+    <div class="section-bar">
+      <h2 id="oss-clinic-title" class="section-title">Open-Source MCP &amp; AI Agent Security Clinic (Free · {AUDIT.ossWeeklySlots})</h2>
+    </div>
+    <div class="oss-clinic-card">
+      <div class="oss-clinic-head">
+        <div>
+          <h3>Community White-Box Security Check for Open-Source MCP &amp; Agent Tools</h3>
+          <p class="oss-clinic-lead">
+            Using the same offline adversarial checklist behind{' '}
+            <a href="https://github.com/wasabihu/sessfork" target="_blank" rel="noopener noreferrer">sessfork</a>&apos;s{' '}
+            <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">40/40 security suite (130+ vectors) ↗</a>, I review 1–2 open-source MCP servers, AI agent runtimes, or browser automation repos each week at no cost.
+          </p>
+        </div>
+        <div class="tier-price mono-num">$0<span>{AUDIT.ossWeeklySlots}</span></div>
+      </div>
+
+      <div class="oss-clinic-grid">
+        <div class="oss-clinic-col">
+          <h4>What Gets Checked &amp; How Findings Are Reported</h4>
+          <ul>
+            <li><strong>MCP &amp; Agent threat surface:</strong> command/SQL injection, path &amp; symlink traversal, SSRF, tool-privilege escapes, default bind/CORS exposure, and cookie/token echo into LLM context.</li>
+            <li><strong>GitHub PVR only for security bugs:</strong> verified vulnerabilities are disclosed privately via your repository&apos;s GitHub Private Vulnerability Reporting (PVR) draft — never posted publicly and never sent with raw exploits over plain email.</li>
+            <li><strong>Non-security bugs &amp; hardening notes:</strong> shared privately or opened as a PR/Issue only with your explicit approval.</li>
+            <li><strong>Zero AI-slop guarantee:</strong> only source-verified issues with concrete trigger paths; if no High/Critical issue is found, you still receive a concise hardening summary.</li>
+          </ul>
+        </div>
+        <div class="oss-clinic-col">
+          <h4>Eligibility &amp; Disclosure Guardrails (Required)</h4>
+          <ul>
+            <li><strong>Maintainer-initiated only:</strong> submitted by a public maintainer of an OSI-licensed repository (MIT, Apache-2.0, GPL, etc., up to ~30k security-critical LoC).</li>
+            <li><strong>GitHub PVR enabled beforehand:</strong> turn on <code>Settings → Code security → Private vulnerability reporting</code> before applying so only real maintainers can read any disclosed draft (and optionally issue GHSA credit).</li>
+            <li><strong>Offline source review strictly:</strong> local read-only Git clone inspection only — zero active scanning of live production domains, hosted endpoints, or third-party servers.</li>
+            <li><strong>Best-effort, no commercial SLA:</strong> closed-source products, urgent launch deadlines, or staging repro + merge-ready patches belong in the paid 48h packages above.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="oss-clinic-foot">
+        <a class="btn-outline-action" href="#book" data-pick-tier="oss">Apply for a Free OSS Slot ($0 · PVR Required)</a>
+        <span class="oss-clinic-note">
+          Standard reference:{' '}
+          <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">sessfork 40/40 adversarial report ↗</a>
+        </span>
+      </div>
+    </div>
+  </section>
+
   <section class="audit-section" aria-labelledby="roe-title">
     <div class="section-bar">
       <h2 id="roe-title" class="section-title">Fixed Scope &amp; Rules of Engagement</h2>
@@ -213,7 +262,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     <div class="track-strip">
       <p>
         Judge the engineering discipline from public code and reproducible adversarial tests — not marketing claims:
-        <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">sessfork 20/20 live adversarial checks (75+ vectors) ↗</a> ·
+        <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">sessfork 40/40 live adversarial checks (130+ vectors) ↗</a> ·
         <a href="https://github.com/wasabihu/kbwall" target="_blank" rel="noopener noreferrer">kbwall (<code>forbid(unsafe_code)</code>) ↗</a> ·
         <a href="https://github.com/wasabihu/claimcite" target="_blank" rel="noopener noreferrer">claimcite deterministic verifier ↗</a> ·
         <a href="https://zeroink.tidyuse.com" target="_blank" rel="noopener noreferrer">ZeroInk zero-upload redactor ↗</a> ·
@@ -245,6 +294,13 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
                 <small class="mono-num">${AUDIT.deepPriceUsd} · 48–72h · ≤ 50k LoC + Patches</small>
               </span>
             </label>
+            <label class="radio-card">
+              <input type="radio" name="tier" value="oss" />
+              <span>
+                <strong>Free OSS MCP/Agent</strong>
+                <small class="mono-num">$0 · 1–2/wk · GitHub PVR</small>
+              </span>
+            </label>
           </div>
         </fieldset>
 
@@ -262,15 +318,15 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
 
         <div class="inputs-row">
           <div class="field-wrap">
-            <label for="repo-input">Repo / Product Name (no secrets needed)</label>
+            <label id="repo-label" for="repo-input">Repo / Product Name (no secrets needed)</label>
             <input id="repo-input" type="text" placeholder="e.g. github.com/acme/saas-app (private)" autocomplete="off" />
           </div>
           <div class="field-wrap">
-            <label for="staging-input">Staging URL (optional)</label>
+            <label id="staging-label" for="staging-input">Staging URL (optional)</label>
             <input id="staging-input" type="text" inputmode="url" placeholder="https://staging.yourapp.com" autocomplete="off" />
           </div>
           <div class="field-wrap">
-            <label for="date-input">Target Launch Date (optional)</label>
+            <label id="date-label" for="date-input">Target Launch Date (optional)</label>
             <input id="date-input" type="text" placeholder="e.g. Next Tuesday / ASAP" autocomplete="off" />
           </div>
         </div>
@@ -301,10 +357,15 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
             Copy Request Text
           </button>
         </div>
-        <ol class="timeline-steps">
+        <ol class="timeline-steps" id="timeline-paid">
           <li><strong>Step 1 (Today):</strong> Send the scope brief via email — no calls or slide decks.</li>
           <li><strong>Step 2 (&le; 12h):</strong> I confirm exact scope boundaries, reply with the 1-page agreement + payment link.</li>
           <li><strong>Step 3 (48h Clock):</strong> Grant read-only repo + staging test accounts; receive your report in 48h (plus merge-ready patches on Deep Audit).</li>
+        </ol>
+        <ol class="timeline-steps" id="timeline-oss" hidden>
+          <li><strong>Step 1 (Before emailing):</strong> Enable <code>Private vulnerability reporting</code> under your repo&apos;s <code>Settings → Code security</code>.</li>
+          <li><strong>Step 2 (Triage):</strong> Send the public repo URL + your maintainer GitHub handle (no vulnerability details or secrets in email); I confirm whether it fits this week&apos;s 1–2 free slots.</li>
+          <li><strong>Step 3 (Private Disclosure):</strong> Verified security findings go exclusively through GitHub PVR so only real maintainers can see them; hardening notes or non-security bugs follow your preference.</li>
         </ol>
       </div>
     </div>
@@ -345,6 +406,12 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
           Yes. Every booking starts with a crisp 1-page Fixed-Scope &amp; Mutual Confidentiality Agreement (accepted in writing by email reply) before you grant any repository or staging access.
         </p>
       </details>
+      <details class="faq-item">
+        <summary>Why does the Free OSS MCP/Agent Clinic require GitHub Private Vulnerability Reporting (PVR)?</summary>
+        <p>
+          Requiring GitHub PVR solves three things at once: only actual repository maintainers can enable and read PVR drafts (preventing third parties from requesting unauthorized reviews of someone else&apos;s repo), sensitive PoCs never travel over plain email, and maintainers can coordinate private fixes or issue a GHSA credit cleanly inside GitHub.
+        </p>
+      </details>
     </div>
   </section>
 </BaseLayout>
@@ -357,6 +424,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     deepPrice: AUDIT.deepPriceUsd,
     subjectLaunch: AUDIT.intakeSubjectLaunch,
     subjectDeep: AUDIT.intakeSubjectDeep,
+    subjectOss: AUDIT.intakeSubjectOss,
     checkoutLaunch: AUDIT.checkoutUrlLaunch,
     checkoutDeep: AUDIT.checkoutUrlDeep,
   }}
@@ -368,9 +436,14 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     const checkoutBtn = document.getElementById('checkout-btn');
     const copyBtn = document.getElementById('copy-intake-btn');
     const copyStatus = document.getElementById('copy-status');
+    const repoLabel = document.getElementById('repo-label');
+    const stagingLabel = document.getElementById('staging-label');
+    const dateLabel = document.getElementById('date-label');
     const repoInput = document.getElementById('repo-input');
     const stagingInput = document.getElementById('staging-input');
     const dateInput = document.getElementById('date-input');
+    const timelinePaid = document.getElementById('timeline-paid');
+    const timelineOss = document.getElementById('timeline-oss');
 
     if (!form || !previewEl || !mailtoBtn || !copyBtn) return;
 
@@ -384,33 +457,95 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       if (copyStatus) copyStatus.textContent = '';
     }
 
+    function syncFieldLabels(isOss) {
+      if (repoLabel) {
+        repoLabel.textContent = isOss
+          ? 'Public GitHub Repo URL (OSI open-source)'
+          : 'Repo / Product Name (no secrets needed)';
+      }
+      if (repoInput) {
+        repoInput.placeholder = isOss
+          ? 'https://github.com/org/mcp-server'
+          : 'e.g. github.com/acme/saas-app (private)';
+      }
+      if (stagingLabel) {
+        stagingLabel.textContent = isOss
+          ? 'Maintainer GitHub Handle'
+          : 'Staging URL (optional)';
+      }
+      if (stagingInput) {
+        stagingInput.placeholder = isOss
+          ? 'e.g. @your-github-handle'
+          : 'https://staging.yourapp.com';
+        stagingInput.setAttribute('inputmode', isOss ? 'text' : 'url');
+      }
+      if (dateLabel) {
+        dateLabel.textContent = isOss
+          ? 'PVR Status & Focus Area (optional)'
+          : 'Target Launch Date (optional)';
+      }
+      if (dateInput) {
+        dateInput.placeholder = isOss
+          ? 'e.g. PVR enabled — focus on tool execution & path handling'
+          : 'e.g. Next Tuesday / ASAP';
+      }
+      if (timelinePaid) timelinePaid.hidden = isOss;
+      if (timelineOss) timelineOss.hidden = !isOss;
+    }
+
     function buildPayload() {
       clearCopyStatus();
       const tierRadio = form.querySelector('input[name="tier"]:checked');
       const tier = tierRadio ? tierRadio.value : 'launch';
       const isDeep = tier === 'deep';
-      const tierLabel = isDeep
-        ? `Deep Auth + AI/Agent Audit ($${deepPrice} fixed, 48-72h)`
-        : `Launch Pre-Check ($${launchPrice} fixed, 48h)`;
-      const subject = isDeep ? subjectDeep : subjectLaunch;
+      const isOss = tier === 'oss';
+
+      syncFieldLabels(isOss);
 
       const stacks = Array.from(form.querySelectorAll('input[name="stack"]:checked')).map((el) => el.value);
-      const repo = (repoInput && repoInput.value.trim()) || '<repo-url-or-product-name>';
-      const staging = (stagingInput && stagingInput.value.trim()) || '<none / repo-only>';
-      const targetDate = (dateInput && dateInput.value.trim()) || '<flexible>';
+      const subject = isOss ? subjectOss : isDeep ? subjectDeep : subjectLaunch;
 
-      const body = [
-        'Hi Wasabi,',
-        '',
-        'I would like to book an async pre-launch security audit:',
-        `- Package: ${tierLabel}`,
-        `- Stack: ${stacks.length ? stacks.join(', ') : 'To be shared'}`,
-        `- Repo / Product: ${repo}`,
-        `- Staging URL: ${staging}`,
-        `- Target Launch: ${targetDate}`,
-        '',
-        'Please reply with the 1-page written scope agreement and payment link so we can grant read-only access.',
-      ].join('\n');
+      let body = '';
+      if (isOss) {
+        const repo = (repoInput && repoInput.value.trim()) || '<https://github.com/owner/repo>';
+        const maintainer = (stagingInput && stagingInput.value.trim()) || '<@your-github-handle>';
+        const focus = (dateInput && dateInput.value.trim()) || 'PVR enabled; general MCP / Agent white-box check';
+        body = [
+          'Hi Wasabi,',
+          '',
+          'I would like to apply for a free Open-Source MCP / AI Agent Security Clinic slot:',
+          '- Track: Free OSS MCP & AI Agent Security Clinic ($0, 1-2 slots/week, offline white-box only)',
+          `- Public Repo: ${repo}`,
+          `- Maintainer GitHub Handle: ${maintainer}`,
+          `- Stack: ${stacks.length ? stacks.join(', ') : 'MCP / AI Agent'}`,
+          `- PVR & Focus Notes: ${focus}`,
+          '',
+          'Confirmation:',
+          '- [x] I am a public maintainer of this OSI-licensed repository',
+          '- [x] GitHub Private Vulnerability Reporting (PVR) is enabled under Settings -> Code security',
+          '- [x] Scope is strictly offline white-box source review (no live production scanning)',
+          '- [x] Verified security findings will be disclosed privately via GitHub PVR',
+        ].join('\n');
+      } else {
+        const tierLabel = isDeep
+          ? `Deep Auth + AI/Agent Audit ($${deepPrice} fixed, 48-72h)`
+          : `Launch Pre-Check ($${launchPrice} fixed, 48h)`;
+        const repo = (repoInput && repoInput.value.trim()) || '<repo-url-or-product-name>';
+        const staging = (stagingInput && stagingInput.value.trim()) || '<none / repo-only>';
+        const targetDate = (dateInput && dateInput.value.trim()) || '<flexible>';
+        body = [
+          'Hi Wasabi,',
+          '',
+          'I would like to book an async pre-launch security audit:',
+          `- Package: ${tierLabel}`,
+          `- Stack: ${stacks.length ? stacks.join(', ') : 'To be shared'}`,
+          `- Repo / Product: ${repo}`,
+          `- Staging URL: ${staging}`,
+          `- Target Launch: ${targetDate}`,
+          '',
+          'Please reply with the 1-page written scope agreement and payment link so we can grant read-only access.',
+        ].join('\n');
+      }
 
       previewEl.textContent = `Subject: ${subject}\n\n${body}`;
       mailtoBtn.setAttribute(
@@ -419,8 +554,11 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       );
 
       if (checkoutBtn) {
-        const nextUrl = isDeep ? checkoutDeep || checkoutLaunch : checkoutLaunch || checkoutDeep;
-        if (nextUrl) checkoutBtn.setAttribute('href', nextUrl);
+        checkoutBtn.hidden = isOss;
+        if (!isOss) {
+          const nextUrl = isDeep ? checkoutDeep || checkoutLaunch : checkoutLaunch || checkoutDeep;
+          if (nextUrl) checkoutBtn.setAttribute('href', nextUrl);
+        }
       }
     }
 
@@ -433,6 +571,10 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
         const targetRadio = form.querySelector(`input[name="tier"][value="${val}"]`);
         if (targetRadio) {
           targetRadio.checked = true;
+          if (val === 'oss') {
+            const mcpBox = form.querySelector('input[name="stack"][value="MCP / AI Agent Tools"]');
+            if (mcpBox) mcpBox.checked = true;
+          }
           buildPayload();
           targetRadio.focus({ preventScroll: true });
         }
@@ -452,6 +594,17 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
         if (copyStatus) copyStatus.textContent = '';
       }, 2200);
     });
+
+    const initTier = new URLSearchParams(window.location.search).get('tier');
+    if (initTier === 'oss' || initTier === 'deep' || initTier === 'launch' || window.location.hash === '#oss-clinic') {
+      const targetVal = initTier === 'deep' || initTier === 'launch' ? initTier : 'oss';
+      const targetRadio = form.querySelector(`input[name="tier"][value="${targetVal}"]`);
+      if (targetRadio) targetRadio.checked = true;
+      if (targetVal === 'oss') {
+        const mcpBox = form.querySelector('input[name="stack"][value="MCP / AI Agent Tools"]');
+        if (mcpBox) mcpBox.checked = true;
+      }
+    }
 
     buildPayload();
   })();
@@ -570,12 +723,94 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
   .check-card code,
   .tier-list code,
   .roe-box code,
-  .track-strip code {
+  .track-strip code,
+  .oss-clinic-col code,
+  .timeline-steps code {
     font-family: var(--font-mono);
     font-size: 12.5px;
     padding: 1px 5px;
     border-radius: 4px;
     background: var(--bg-subtle);
+  }
+
+  .oss-clinic-card {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .oss-clinic-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .oss-clinic-head h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    font-weight: 650;
+  }
+
+  .oss-clinic-lead {
+    margin: 0;
+    max-width: 72ch;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: var(--text-secondary);
+  }
+
+  .oss-clinic-lead a,
+  .oss-clinic-note a {
+    color: var(--link);
+    font-weight: 550;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .oss-clinic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+  }
+
+  .oss-clinic-col h4 {
+    margin: 0 0 10px;
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--text);
+  }
+
+  .oss-clinic-col ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+    line-height: 1.58;
+    color: var(--text-secondary);
+  }
+
+  .oss-clinic-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+  }
+
+  .oss-clinic-note {
+    font-size: 13.5px;
+    color: var(--text-muted);
   }
 
   .tiers-grid {
@@ -807,7 +1042,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
 
   .radio-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -909,7 +1144,9 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
   .radio-card:has(input:focus-visible),
   .check-pill:has(input:focus-visible),
   .faq-item summary:focus-visible,
-  .track-strip a:focus-visible {
+  .track-strip a:focus-visible,
+  .oss-clinic-lead a:focus-visible,
+  .oss-clinic-note a:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
@@ -995,9 +1232,13 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
 
   @media (max-width: 900px) {
     .tiers-grid,
+    .oss-clinic-grid,
     .roe-grid,
     .intake-shell {
       grid-template-columns: 1fr;
+    }
+    .radio-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
@@ -1011,7 +1252,8 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     .intake-shell {
       padding: 16px;
     }
-    .tier-head {
+    .tier-head,
+    .oss-clinic-head {
       flex-direction: column;
     }
     .tier-price {
