@@ -16,15 +16,22 @@ const jsonLd = {
   makesOffer: [
     {
       '@type': 'Offer',
-      name: '48-Hour Async AI & SaaS Pre-Launch Security Audit',
-      price: String(AUDIT.launchPriceUsd),
+      name: 'First-Time Security Check (100% Credited to Month 1)',
+      price: String(AUDIT.trialPriceUsd),
       priceCurrency: 'USD',
       url: absoluteUrl('/audit/'),
     },
     {
       '@type': 'Offer',
-      name: 'Deep Auth + AI/Agent Security Audit',
-      price: String(AUDIT.deepPriceUsd),
+      name: 'Lite Async AppSec Guard (Monthly)',
+      price: String(AUDIT.liteMonthlyUsd),
+      priceCurrency: 'USD',
+      url: absoluteUrl('/audit/'),
+    },
+    {
+      '@type': 'Offer',
+      name: 'Active Team & Large Repo Guard (Monthly)',
+      price: String(AUDIT.activeMonthlyUsd),
       priceCurrency: 'USD',
       url: absoluteUrl('/audit/'),
     },
@@ -41,7 +48,7 @@ const jsonLd = {
 
 <BaseLayout
   title={`Work With Wasabi — Security Audits, Privacy Tools & Rust AI Infra`}
-  description="Fixed-scope 48-hour async AI & SaaS security audits, browser-local privacy tools (ZeroInk), and zero-bloat Rust MCP engineering sprints."
+  description="Ongoing async AppSec guard ($299/$599/mo, $199 trial credited to Month 1), browser-local privacy tools (ZeroInk), and zero-bloat Rust MCP engineering sprints."
   ogImage="/images/og-work-hub.png"
   canonicalPath="/work/"
   jsonLd={jsonLd}
@@ -56,7 +63,7 @@ const jsonLd = {
       I build deterministic, zero-bloat security and browser infrastructure in Rust &amp; Python — and help lean teams ship AI-built SaaS, MCP servers, and privacy-sensitive workflows without leaking customer data or blowing up production.
     </p>
     <div class="specimen-actions">
-      <a class="btn-specimen-primary" href={auditHref}>Book a 48h Security Audit</a>
+      <a class="btn-specimen-primary" href={auditHref}>Start with a ${AUDIT.trialPriceUsd} Security Check</a>
       <a class="btn-specimen-link" href={AUDIT.zeroInkUrl} target="_blank" rel="noopener noreferrer">
         Explore ZeroInk Privacy Suite ↗
       </a>
@@ -70,19 +77,19 @@ const jsonLd = {
     <div class="offers-grid">
       <article class="offer-card offer-card-featured">
         <div class="offer-top">
-          <h3>48h Async AI &amp; SaaS Security Audit</h3>
-          <span class="offer-price mono-num">${AUDIT.launchPriceUsd} / ${AUDIT.deepPriceUsd}</span>
+          <h3>Async AppSec Guard &amp; Security Audits</h3>
+          <span class="offer-price mono-num">${AUDIT.trialPriceUsd} Trial · ${AUDIT.liteMonthlyUsd} / ${AUDIT.activeMonthlyUsd}/mo</span>
         </div>
         <p class="offer-copy">
-          Fixed-scope pre-launch review for Next.js, Supabase, Stripe/Creem, Local AI Daemons, HTML Preview Sandboxes, and MCP/Agent runtimes — plus surface-scoped sprints with CI regression guards for larger repos.
+          Ongoing async security partner for Next.js, Supabase, Local AI Daemons, HTML Preview Sandboxes, and MCP/Agent runtimes. Start with a ${AUDIT.trialPriceUsd} single-surface check (100% credited to Month 1), then continue month-to-month with cancel-anytime flexibility.
         </p>
         <ul class="offer-list">
-          <li>Written PoC report with redacted evidence &amp; explicit coverage matrix</li>
-          <li>Remediation snippets ($799), merge-ready patches ($1,199), or subsystem-sliced CI guard sprints</li>
-          <li>100% async via GitHub + email — no discovery calls or retainers</li>
+          <li>2–4 high-risk PR / subsystem reviews per month + minimal fix patches</li>
+          <li>Deterministic CI regression tests + community security issue/PVR triage</li>
+          <li>100% async via GitHub + email — no discovery calls or annual lock-in</li>
         </ul>
         <div class="offer-foot">
-          <a class="btn-primary-solid" href={auditHref}>View Scope &amp; Book</a>
+          <a class="btn-primary-solid" href={auditHref}>View Plans &amp; Trial</a>
           <a class="text-action" href={auditZhHref}>中文服务页</a>
         </div>
       </article>

@@ -186,6 +186,6 @@ AI 工作台通常允许用户或 Agent 安装插件、切换工作目录、调�
 
 如果上面的 6 条自查清单刚好命中你正在迭代的项目（本地 AI IDE / 工作台、Desktop + Local Daemon、MCP Server、HTML/代码预览沙箱，或上线前的 AI SaaS），且团队目前人手紧、希望以**100% 异步书面方式（无需拉会、不占研发同步时间）**完成一次干净的外部白盒体检，可以通过以下三种方式合作：
 
-1. **免费开源安全义诊（`$0`，每周 1–2 席）**：面向 OSI 开源协议的 MCP / Agent / 本地 AI 工具仓库，由公开维护者本人发起，严格离线源码审计，确认后的真实漏洞**仅通过 GitHub Private Vulnerability Reporting（PVR）私下披露**，绝不公开贴 PoC。[查看义诊说明与申请条件 →](/blog/zh/audit/#oss-clinic)
-2. **中大型仓库按攻击面切片审计（Surface-Scoped Sprint）**：针对代码量大或 PR 高速迭代的团队，不必按全仓行数计费，直接切出 1–2 个高危子系统（如 `Local Daemon + HTML Preview Sandbox` 或 `MCP Runtime + File/SSRF Layer`），交付去噪后的实证报告、**可直接合并的最小修复补丁**，以及可直接跑进 CI 的**确定性回归测试套件**。[查看切片审计与交付样例 →](/blog/zh/audit/#surface-sprint)
-3. **48 小时上线前异步安全快审（`$799` / `$1,199` 固定范围）**：适合即将公开上线或接付费用户的独立产品与精益团队，48 小时书面交付 + 7 天内 1 次免费复测。[查看完整范围与中文预约页 →](/blog/zh/audit/) · [English Audit Page →](/blog/audit/)
+1. **免费开源安全义诊（`¥0`，每周 1–2 席）**：面向 OSI 开源协议的 MCP / Agent / 本地 AI 工具仓库，由公开维护者本人发起，严格离线源码审计，确认后的真实漏洞**仅通过 GitHub Private Vulnerability Reporting（PVR）私下披露**，绝不公开贴 PoC。[查看义诊说明与申请条件 →](/blog/zh/audit/#oss-clinic)
+2. **低门槛首单安全摸底（`¥1,299` / 海外 `$199`，30 天内转包月全额抵扣）**：48 小时挑 1 个最核心的高危攻击面（如 `Local Daemon + HTML 预览沙箱` 或 `MCP + 鉴权/支付`）先做一次干净的白盒摸底与最小修复方案，满意再升级长期合作、首单费用全额抵扣首月。[查看首单摸底说明 →](/blog/zh/audit/#plans)
+3. **按月异步安全守卫（`¥1,999/月` 轻量护航 / `¥3,999/月` 活跃大仓护航，随时可停）**：无年框绑定，按月为高频发版的团队把关核心 PR、提交可合并修复补丁、持续沉淀 CI 确定性回归测试并协助分诊社区安全 Issue/PVR（另保留 `¥3,999` 单次深度审计备选）。[查看完整中文方案 →](/blog/zh/audit/) · [English Page →](/blog/audit/)
