@@ -42,7 +42,7 @@ const llmsHref = withBase('/llms.txt');
 const isHome = pathname === homeHref || pathname === homeHref.replace(/\/$/, '');
 const isProjects = pathname.startsWith(projectsHref);
 const isWork = pathname.startsWith(workHref);
-const isAudit = pathname.startsWith(auditHref);
+const isAudit = pathname.startsWith(auditHref) || pathname.startsWith(withBase('/zh/audit/'));
 const isAbout = pathname.startsWith(aboutHref);
 ---
 

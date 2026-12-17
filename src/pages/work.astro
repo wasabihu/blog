@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { AUDIT, SITE, absoluteUrl, withBase } from '../lib/site';
 
 const auditHref = withBase('/audit/');
+const auditZhHref = withBase('/zh/audit/');
 const projectsHref = withBase('/projects/');
 
 const jsonLd = {
@@ -73,15 +74,16 @@ const jsonLd = {
           <span class="offer-price mono-num">${AUDIT.launchPriceUsd} / ${AUDIT.deepPriceUsd}</span>
         </div>
         <p class="offer-copy">
-          Fixed-scope pre-launch review for Next.js, Supabase, Stripe/Creem, and AI Agent/MCP backends. Catch multi-tenant IDOR, RLS gaps, exposed keys, webhook flaws, and tool-privilege escapes before customers hit production.
+          Fixed-scope pre-launch review for Next.js, Supabase, Stripe/Creem, Local AI Daemons, HTML Preview Sandboxes, and MCP/Agent runtimes — plus surface-scoped sprints with CI regression guards for larger repos.
         </p>
         <ul class="offer-list">
           <li>Written PoC report with redacted evidence &amp; explicit coverage matrix</li>
-          <li>Remediation snippets ($799) or merge-ready patch diffs ($1,199) + 1 free re-check</li>
+          <li>Remediation snippets ($799), merge-ready patches ($1,199), or subsystem-sliced CI guard sprints</li>
           <li>100% async via GitHub + email — no discovery calls or retainers</li>
         </ul>
         <div class="offer-foot">
           <a class="btn-primary-solid" href={auditHref}>View Scope &amp; Book</a>
+          <a class="text-action" href={auditZhHref}>中文服务页</a>
         </div>
       </article>
 
@@ -152,7 +154,7 @@ const jsonLd = {
               ~929 KiB Rust MCP (v0.3.2) · -90.7% RAM &amp; 2.76× faster (reproduced by <code>lexmount/moli</code>) · 160 parallel agents on 24 GB RAM
             </td>
             <td>
-              20/20 live adversarial security checks (75+ vectors), domain-scoped auth isolation, zero-secret-echo tool surface, fail-closed upload staging.
+              40/40 live adversarial security checks (130+ vectors), domain-scoped auth isolation, zero-secret-echo tool surface, fail-closed upload staging.
             </td>
           </tr>
           <tr>

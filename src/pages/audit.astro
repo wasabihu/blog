@@ -3,6 +3,8 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { AUDIT, SITE, absoluteUrl, withBase } from '../lib/site';
 
 const workHref = withBase('/work/');
+const auditZhHref = withBase('/zh/audit/');
+const boundariesPostEnHref = withBase('/posts/local-ai-daemon-preview-mcp-security-boundaries-en/');
 const hasDirectCheckout = Boolean(AUDIT.checkoutUrlLaunch || AUDIT.checkoutUrlDeep);
 
 const jsonLd = {
@@ -45,16 +47,17 @@ const jsonLd = {
   <section class="audit-banner" aria-labelledby="audit-title">
     <div class="audit-spec-bar">
       <span class="mono-num">48H TURNAROUND · ${AUDIT.launchPriceUsd} / ${AUDIT.deepPriceUsd} FIXED · 100% ASYNC WRITTEN · 1 FREE RE-CHECK</span>
-      <span>NO CALLS REQUIRED</span>
+      <span>NO CALLS REQUIRED · <a class="spec-lang-link" href={auditZhHref}>中文服务页 →</a></span>
     </div>
     <h1 id="audit-title">48-Hour Async Pre-Launch Security Audit</h1>
     <p class="audit-lead">
-      Built for indie founders and lean engineering teams shipping fast with Cursor, Claude Code, Next.js, Supabase, Stripe/Creem, and AI Agents/MCP. Catch multi-tenant leaks, broken auth, exposed keys, and tool-privilege escapes before paying customers hit production.
+      Built for indie founders and lean engineering teams shipping fast with Cursor, Claude Code, Next.js, Supabase, Stripe/Creem, Local AI Daemons, HTML Preview Sandboxes, and MCP/Agent runtimes. Catch multi-tenant leaks, broken auth, preview-origin escapes, and tool-privilege flaws before paying customers hit production.
     </p>
     <div class="audit-cta-row">
-      <a class="btn-banner-primary" href="#book">Book a 48h Audit</a>
-      <a class="btn-banner-link" href="#oss-clinic">Free OSS MCP/Agent Clinic ({AUDIT.ossWeeklySlots}) ↓</a>
-      <a class="btn-banner-link" href="#deliverable">See sample finding format ↓</a>
+      <a class="btn-banner-primary" href="#book">Book an Async Audit</a>
+      <a class="btn-banner-link" href="#surface-sprint">Surface-Scoped Sprint ↓</a>
+      <a class="btn-banner-link" href="#oss-clinic">Free OSS Clinic ({AUDIT.ossWeeklySlots}) ↓</a>
+      <a class="btn-banner-link" href="#deliverable">Sample finding ↓</a>
     </div>
   </section>
 
@@ -88,9 +91,15 @@ const jsonLd = {
         </p>
       </article>
       <article class="check-card">
-        <h3>5. Silent AI-Refactor Regressions</h3>
+        <h3>5. Local Daemons, OAuth Callbacks &amp; Preview Sandboxes</h3>
         <p>
-          Auth middleware bypassed on new endpoints, weakened error handling, disabled security checks, or deleted test assertions introduced during rapid AI-assisted coding sprints.
+          Fail-open <code>Origin</code> / forgeable <code>Sec-Fetch-Site</code> guards on <code>localhost</code>, primary-host raw HTML/SVG routes bypassing iframe/subdomain isolation, and reflected XSS on local OAuth callback pages sharing the daemon control-plane origin.
+        </p>
+      </article>
+      <article class="check-card">
+        <h3>6. Silent AI-Refactor Regressions &amp; CI Guards</h3>
+        <p>
+          Auth middleware bypassed on new endpoints, weakened error handling, disabled security checks, or deleted test assertions introduced during rapid AI-assisted coding sprints — locked down with deterministic CI regression tests.
         </p>
       </article>
     </div>
@@ -140,6 +149,42 @@ const jsonLd = {
           <a class="btn-solid-action" href="#book" data-pick-tier="deep">Select Deep Audit (${AUDIT.deepPriceUsd})</a>
         </div>
       </article>
+    </div>
+    <div id="surface-sprint" class="surface-sprint-card">
+      <div class="oss-clinic-head">
+        <div>
+          <h3>Surface-Scoped Security Sprint + Deterministic CI Guards (For Larger / Fast-Moving Repos)</h3>
+          <p class="oss-clinic-lead">
+            Shipping a large monorepo or high-velocity open-source AI workbench where whole-repo LoC limits do not fit? Instead of auditing everything at once, we carve out 1–2 high-risk subsystems (such as <code>Local Daemon + HTML Preview Sandbox</code> or <code>MCP Runtime + File/SSRF Layer</code>), burn down security debt, and ship zero-token CI regression tests so future AI refactors cannot silently re-open patched boundaries.
+          </p>
+        </div>
+        <div class="tier-price mono-num">Scoped<span>3–5 days · Fixed quote</span></div>
+      </div>
+      <div class="oss-clinic-grid">
+        <div class="oss-clinic-col">
+          <h4>What You Receive</h4>
+          <ul>
+            <li>Targeted white-box review of the agreed subsystem slice (zero scanner noise, 7-question anti-false-positive gate)</li>
+            <li><strong>Merge-ready minimal fix PRs / patches</strong> aligned with your repo conventions</li>
+            <li><strong>Deterministic pass/fail CI regression suite</strong> (vitest / pytest / cargo test) pinning every verified boundary</li>
+          </ul>
+        </div>
+        <div class="oss-clinic-col">
+          <h4>Best Fit For</h4>
+          <ul>
+            <li>Local-first AI IDEs, desktop + daemon workbenches, and multi-agent / MCP platforms</li>
+            <li>Open-source teams with accumulated security issues or pending hardening backlog</li>
+            <li>Founders wanting repeatable external review before major releases without hiring full-time AppSec</li>
+          </ul>
+        </div>
+      </div>
+      <div class="oss-clinic-foot">
+        <a class="btn-outline-action" href="#book" data-pick-tier="surface">Request a Surface-Scoped Quote</a>
+        <span class="oss-clinic-note">
+          Methodology deep dive:{' '}
+          <a href={boundariesPostEnHref}>6 recurring local AI daemon &amp; sandbox boundary flaws →</a>
+        </span>
+      </div>
     </div>
   </section>
 
@@ -262,6 +307,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     <div class="track-strip">
       <p>
         Judge the engineering discipline from public code and reproducible adversarial tests — not marketing claims:
+        <a href={boundariesPostEnHref}>6 recurring local AI daemon &amp; sandbox boundary flaws</a> ·
         <a href="https://github.com/wasabihu/sessfork/blob/main/docs/security-report.md" target="_blank" rel="noopener noreferrer">sessfork 40/40 live adversarial checks (130+ vectors) ↗</a> ·
         <a href="https://github.com/wasabihu/kbwall" target="_blank" rel="noopener noreferrer">kbwall (<code>forbid(unsafe_code)</code>) ↗</a> ·
         <a href="https://github.com/wasabihu/claimcite" target="_blank" rel="noopener noreferrer">claimcite deterministic verifier ↗</a> ·
@@ -295,6 +341,13 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
               </span>
             </label>
             <label class="radio-card">
+              <input type="radio" name="tier" value="surface" />
+              <span>
+                <strong>Surface-Scoped Sprint</strong>
+                <small class="mono-num">3–5d · Large Repo Slice + CI Guards</small>
+              </span>
+            </label>
+            <label class="radio-card">
               <input type="radio" name="tier" value="oss" />
               <span>
                 <strong>Free OSS MCP/Agent</strong>
@@ -311,6 +364,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
             <label class="check-pill"><input type="checkbox" name="stack" value="Supabase / Postgres RLS" /><span>Supabase / Postgres RLS</span></label>
             <label class="check-pill"><input type="checkbox" name="stack" value="Stripe / Creem Billing" /><span>Stripe / Creem Billing</span></label>
             <label class="check-pill"><input type="checkbox" name="stack" value="MCP / AI Agent Tools" /><span>MCP / AI Agent Tools</span></label>
+            <label class="check-pill"><input type="checkbox" name="stack" value="Local Daemon / Preview Sandbox" /><span>Local Daemon / Preview Sandbox</span></label>
             <label class="check-pill"><input type="checkbox" name="stack" value="Python / FastAPI" /><span>Python / FastAPI</span></label>
             <label class="check-pill"><input type="checkbox" name="stack" value="Rust / Workers" /><span>Rust / Workers</span></label>
           </div>
@@ -424,6 +478,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     deepPrice: AUDIT.deepPriceUsd,
     subjectLaunch: AUDIT.intakeSubjectLaunch,
     subjectDeep: AUDIT.intakeSubjectDeep,
+    subjectSurface: AUDIT.intakeSubjectSurface,
     subjectOss: AUDIT.intakeSubjectOss,
     checkoutLaunch: AUDIT.checkoutUrlLaunch,
     checkoutDeep: AUDIT.checkoutUrlDeep,
@@ -457,7 +512,9 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       if (copyStatus) copyStatus.textContent = '';
     }
 
-    function syncFieldLabels(isOss) {
+    function syncFieldLabels(tier) {
+      const isOss = tier === 'oss';
+      const isSurface = tier === 'surface';
       if (repoLabel) {
         repoLabel.textContent = isOss
           ? 'Public GitHub Repo URL (OSI open-source)'
@@ -471,13 +528,17 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       if (stagingLabel) {
         stagingLabel.textContent = isOss
           ? 'Maintainer GitHub Handle'
-          : 'Staging URL (optional)';
+          : isSurface
+            ? 'Target Subsystems / Paths to Slice (optional)'
+            : 'Staging URL (optional)';
       }
       if (stagingInput) {
         stagingInput.placeholder = isOss
           ? 'e.g. @your-github-handle'
-          : 'https://staging.yourapp.com';
-        stagingInput.setAttribute('inputmode', isOss ? 'text' : 'url');
+          : isSurface
+            ? 'e.g. apps/daemon + HTML preview routes + MCP config API'
+            : 'https://staging.yourapp.com';
+        stagingInput.setAttribute('inputmode', isOss || isSurface ? 'text' : 'url');
       }
       if (dateLabel) {
         dateLabel.textContent = isOss
@@ -498,12 +559,19 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       const tierRadio = form.querySelector('input[name="tier"]:checked');
       const tier = tierRadio ? tierRadio.value : 'launch';
       const isDeep = tier === 'deep';
+      const isSurface = tier === 'surface';
       const isOss = tier === 'oss';
 
-      syncFieldLabels(isOss);
+      syncFieldLabels(tier);
 
       const stacks = Array.from(form.querySelectorAll('input[name="stack"]:checked')).map((el) => el.value);
-      const subject = isOss ? subjectOss : isDeep ? subjectDeep : subjectLaunch;
+      const subject = isOss
+        ? subjectOss
+        : isSurface
+          ? subjectSurface
+          : isDeep
+            ? subjectDeep
+            : subjectLaunch;
 
       let body = '';
       if (isOss) {
@@ -525,6 +593,22 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
           '- [x] GitHub Private Vulnerability Reporting (PVR) is enabled under Settings -> Code security',
           '- [x] Scope is strictly offline white-box source review (no live production scanning)',
           '- [x] Verified security findings will be disclosed privately via GitHub PVR',
+        ].join('\n');
+      } else if (isSurface) {
+        const repo = (repoInput && repoInput.value.trim()) || '<repo-url-or-product-name>';
+        const slice = (stagingInput && stagingInput.value.trim()) || '<e.g. Local Daemon + HTML Preview Sandbox + MCP layer>';
+        const targetDate = (dateInput && dateInput.value.trim()) || '<flexible>';
+        body = [
+          'Hi Wasabi,',
+          '',
+          'I would like to request a fixed quote for a Surface-Scoped Security Sprint:',
+          '- Track: Surface-Scoped Sprint (subsystem white-box review + merge-ready patches + CI regression guards)',
+          `- Stack / Surfaces: ${stacks.length ? stacks.join(', ') : 'To be shared'}`,
+          `- Repo / Product: ${repo}`,
+          `- Target Subsystems / Paths: ${slice}`,
+          `- Target Window: ${targetDate}`,
+          '',
+          'Please reply in writing with a fixed scope boundary, quote, and 1-page mutual confidentiality agreement (100% async, no calls needed).',
         ].join('\n');
       } else {
         const tierLabel = isDeep
@@ -554,8 +638,8 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
       );
 
       if (checkoutBtn) {
-        checkoutBtn.hidden = isOss;
-        if (!isOss) {
+        checkoutBtn.hidden = isOss || isSurface;
+        if (!isOss && !isSurface) {
           const nextUrl = isDeep ? checkoutDeep || checkoutLaunch : checkoutLaunch || checkoutDeep;
           if (nextUrl) checkoutBtn.setAttribute('href', nextUrl);
         }
@@ -596,13 +680,29 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     });
 
     const initTier = new URLSearchParams(window.location.search).get('tier');
-    if (initTier === 'oss' || initTier === 'deep' || initTier === 'launch' || window.location.hash === '#oss-clinic') {
-      const targetVal = initTier === 'deep' || initTier === 'launch' ? initTier : 'oss';
+    if (
+      initTier === 'oss' ||
+      initTier === 'deep' ||
+      initTier === 'launch' ||
+      initTier === 'surface' ||
+      window.location.hash === '#oss-clinic' ||
+      window.location.hash === '#surface-sprint'
+    ) {
+      const targetVal =
+        initTier === 'deep' || initTier === 'launch' || initTier === 'surface' || initTier === 'oss'
+          ? initTier
+          : window.location.hash === '#surface-sprint'
+            ? 'surface'
+            : 'oss';
       const targetRadio = form.querySelector(`input[name="tier"][value="${targetVal}"]`);
       if (targetRadio) targetRadio.checked = true;
-      if (targetVal === 'oss') {
+      if (targetVal === 'oss' || targetVal === 'surface') {
         const mcpBox = form.querySelector('input[name="stack"][value="MCP / AI Agent Tools"]');
         if (mcpBox) mcpBox.checked = true;
+      }
+      if (targetVal === 'surface') {
+        const daemonBox = form.querySelector('input[name="stack"][value="Local Daemon / Preview Sandbox"]');
+        if (daemonBox) daemonBox.checked = true;
       }
     }
 
@@ -631,6 +731,13 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
     font-family: var(--font-mono);
     font-size: 12px;
     color: rgba(244, 243, 250, 0.74);
+  }
+
+  .spec-lang-link {
+    color: #F4F3FA;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   .mono-num {
@@ -725,12 +832,24 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
   .roe-box code,
   .track-strip code,
   .oss-clinic-col code,
+  .oss-clinic-lead code,
   .timeline-steps code {
     font-family: var(--font-mono);
     font-size: 12.5px;
     padding: 1px 5px;
     border-radius: 4px;
     background: var(--bg-subtle);
+  }
+
+  .surface-sprint-card {
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: 24px;
+    border-radius: var(--radius-md);
+    border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--border));
+    background: var(--bg-elevated);
   }
 
   .oss-clinic-card {
@@ -1042,7 +1161,7 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
 
   .radio-row {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
@@ -1133,7 +1252,8 @@ curl -sS -H "Cookie: session=&lt;TENANT_B_SESSION_REDACTED&gt;" \
   }
 
   .btn-banner-primary:focus-visible,
-  .btn-banner-link:focus-visible {
+  .btn-banner-link:focus-visible,
+  .spec-lang-link:focus-visible {
     outline: 2px solid #F4F3FA;
     outline-offset: 3px;
   }
