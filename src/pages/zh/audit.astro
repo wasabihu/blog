@@ -6,6 +6,66 @@ const workHref = withBase('/work/');
 const auditEnHref = withBase('/audit/');
 const boundariesPostZhHref = withBase('/posts/local-ai-daemon-preview-mcp-security-boundaries-zh/');
 const sessforkAuditPostZhHref = withBase('/posts/sessfork-sast-false-positive-to-six-p1-fixes-zh/');
+const tplBase = withBase('/templates/security-invariant-pack');
+
+const specimenSnippets = {
+  finding: `## [HIGH] 主控 Host 原始文件路由绕过 HTML 预览沙箱隔离
+
+- 分类：同源隔离 / 预览边界 | 置信度：已实证（本地隔离复现）
+- 坐标：apps/daemon/src/raw-files.ts:112-136
+
+### 风险说明
+虽然常规预览已隔离到独立预览子域，但文件查看器的「新标签打开」指向主控 Host 的 \`/raw/*\` 端点，
+直接返回 \`Content-Type: text/html\` 且无沙箱 CSP，导致导入项目中的不可信 HTML 与本地控制面 API 同源执行。
+
+### 最小复现（无害探针）
+curl -sSI -H "Sec-Fetch-Dest: document" \\
+  "http://127.0.0.1:<PORT>/raw/demo/index.html"
+# 实测：HTTP 200 text/html，无 Content-Security-Policy: sandbox
+# 预期：HTTP 403 或重定向至独立预览源 / 强制 attachment + sandbox CSP
+
+### 最小修复与 CI 回归断言
+- 在主控 Host 的 \`/raw/*\` 中间件拦截浏览器 document/iframe 主动标记请求；
+- 保留独立预览 Host 正常渲染；
+- 沉淀双轨 CI 回归测试：主控 Host 干净返回 403（非 500）、独立预览 Host 保持 200。`,
+  dualTrack: `// tests/security/dual-track-boundary.test.mjs（Node 22+ 零依赖，< 200ms）
+// 每条安全不变量必须双轨同验：攻击干净拦截（非 500）+ 同接口合法请求 PASS -> PASS
+test('Invariant #1: 未授权写操作与 DNS 重绑定被拦，合法授权请求不退化', async () => {
+  // 轨 1A（安全不变量）：缺 Bearer Token -> 必须干净 401/403，严禁把 500 崩溃当成已拦截
+  const unauth = await request('POST', '/api/pipes/install');
+  assert.ok(unauth.status === 401 || unauth.status === 403);
+  assert.ok(unauth.status < 500);
+
+  // 轨 1B（安全不变量）：非回环 Host 头（DNS Rebinding）-> 干净 403
+  const rebind = await request('POST', '/api/pipes/install', {
+    Host: 'attacker.example:3030',
+    Authorization: 'Bearer local-test-bearer-token',
+  });
+  assert.equal(rebind.status, 403);
+
+  // 轨 2（正常业务不退化 PASS -> PASS）：同接口合法请求保持 200，防 AI “删功能式假修复”
+  const legit = await request('POST', '/api/pipes/install', {
+    Authorization: 'Bearer local-test-bearer-token',
+  });
+  assert.equal(legit.status, 200);
+  assert.equal(JSON.parse(legit.body).ok, true);
+});`,
+  ciDrift: `# .github/workflows/security-invariants.yml（0 LLM Token · 每次 PR 自动跑）
+name: Security Invariants (Dual-Track CI Gate)
+on: [pull_request, push]
+jobs:
+  security-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # 1) AI 代理新增 POST/PUT/PATCH/DELETE 路由却漏挂鉴权、又未在白名单登记 -> CI 直接红灯
+      - run: node scripts/check-route-auth-drift.mjs --config security-invariants.json --root src
+      # 2) 全量重跑已沉淀的双轨安全不变量，防止重构回退
+      - run: node --test tests/security/dual-track-boundary.test.mjs`,
+};
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -62,7 +122,7 @@ const jsonLd = {
           </div>
         </div>
         <p class="hero-summary">
-          专为高频用 AI 写代码、持续发版的独立产品与精益团队提供外部白盒安全把关。聚焦本地 Daemon、HTML 预览沙箱、MCP 工具链与 SaaS 鉴权支付边界，先低门槛摸底试水，满意再按月护航并沉淀 CI 确定性回归测试。
+          专为高频用 AI 写代码、持续发版的独立产品与精益团队提供外部白盒安全把关。聚焦本地 Daemon、HTML 预览沙箱、MCP 工具链与 SaaS 鉴权支付边界，并把每一条确认边界固化为 0 Token、单次 &lt;3 秒的「双轨 OJ 安全回归套件」与路由鉴权防漂移 CI 门禁，彻底防住后续 AI 重构回退。
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="#book">预约首单摸底 · ¥{AUDIT.trialPriceCny}</a>
@@ -125,9 +185,9 @@ const jsonLd = {
           </p>
         </article>
         <article class="surface-cell">
-          <h3>AI 高速重构退化与 CI 回归护栏</h3>
+          <h3>AI 高速重构退化与 OJ 化 CI 护栏</h3>
           <p>
-            持续拦住 AI 辅助编码冲刺期间新路由漏挂鉴权、删弱校验或吞掉安全断言的问题，并将每一条已验证边界沉淀为毫秒级运行的 CI 确定性单测。
+            拦住 AI 编码冲刺期新路由漏挂鉴权、删弱校验或“删功能式假修复”，把每条边界固化为<strong>攻击干净拦截（非 500）+ 合法请求 <code>PASS → PASS</code></strong>的双轨单测与 PR 路由防漂移门禁。
           </p>
         </article>
       </div>
@@ -141,9 +201,9 @@ const jsonLd = {
 
       <article class="trial-band">
         <div class="trial-copy">
-          <h3>首单安全摸底（单攻击面 48h 快检）</h3>
+          <h3>首单安全摸底（单攻击面 48h 快检 + 首批 OJ 回归套件）</h3>
           <p>
-            刚认识不急着包月：任选 1 个最让你担心的模块（如本地 Daemon / 预览沙箱、MCP 权限或鉴权支付），48 小时交付去噪书面报告与 1 次免费复测。<strong>交付后 30 天内转为任一按月护航方案，¥{AUDIT.trialPriceCny} 全额抵扣首月月费。</strong>
+            刚认识不急着包月：任选 1 个最让你担心的模块（如本地 Daemon / 预览沙箱、MCP 权限或鉴权支付），48 小时交付去噪报告、最小补丁以及<strong>首批 3–5 条双轨 CI 回归用例与路由防漂移 GitHub Action</strong>（即便当次未检出高危洞，也能带走立即可跑的 CI 护栏）。<strong>交付后 30 天内转为任一按月方案，¥{AUDIT.trialPriceCny} 全额抵扣首月月费。</strong>
           </p>
         </div>
         <div class="trial-action">
@@ -171,7 +231,7 @@ const jsonLd = {
             <li>无年框、不绑定，按月续费，下周期前邮件告知即可暂停</li>
             <li>每月包含 2 次核心 PR 或发版前安全把关（鉴权、支付、MCP、文件与 SSRF）</li>
             <li>高危真实问题附带最小修复代码 Diff，减少团队返工</li>
-            <li>持续补充可嵌入 CI 的确定性安全回归单测，24 小时内异步书面答复</li>
+            <li>逐月累积双轨 OJ 安全回归单测（攻击拦 401/403 + 合法保 200），24h 内异步答复</li>
           </ul>
           <div class="plan-foot">
             <a class="btn-primary" href="#book" data-pick-tier="lite">选择轻量按月守卫</a>
@@ -191,8 +251,8 @@ const jsonLd = {
           </div>
           <ul class="plan-list">
             <li>每周 1 次高危 PR 或子系统切片审查（每月 4 次，不死卡全仓总行数）</li>
-            <li>针对确认漏洞直接提交可合并修复 PR，并长期维护 CI 回归测试套件</li>
-            <li>协助分诊社区提交的安全 Issue 与 GitHub PVR（复核真假、定级、出补丁）</li>
+            <li>针对确认漏洞直接提交可合并修复 PR，长期维护 0 Token / &lt;3s 双轨 CI 套件与路由防漂移门禁</li>
+            <li>协助分诊社区提交的安全 Issue 与 GitHub PVR（复核真假、定级、出补丁与回归用例）</li>
             <li>外脑式兼职安全搭子，综合成本不到全职 AppSec 工程师的十分之一</li>
           </ul>
           <div class="plan-foot">
@@ -272,33 +332,30 @@ const jsonLd = {
 
     <section id="deliverable" class="audit-block" aria-labelledby="sample-title">
       <div class="block-head">
-        <h2 id="sample-title">交付报告样例（匿名合成）</h2>
-        <p class="block-note">真实客户报告与未公开 PVR 严格保密，以下为展示结构的匿名合成片段。</p>
+        <h2 id="sample-title">交付物与 OJ 化安全回归套件样例</h2>
+        <p class="block-note">真实客户报告与未公开 PVR 严格保密；以下展示交付到客户仓库的三类标准资产（0 Token、离线可跑、单次 &lt;3 秒进 GitHub Actions）。</p>
       </div>
       <div class="specimen-output">
-        <div class="specimen-output-head">
-          <span>匿名合成样例 · Markdown + 最小 Patch + CI 回归断言</span>
+        <div class="specimen-output-head specimen-head-tabs">
+          <div class="specimen-tabs" role="tablist" aria-label="交付物样例切换">
+            <button type="button" class="specimen-tab active" role="tab" aria-selected="true" data-specimen-tab="finding">1. 报告与最小补丁</button>
+            <button type="button" class="specimen-tab" role="tab" aria-selected="false" data-specimen-tab="dual-track">2. 双轨 OJ 回归测试</button>
+            <button type="button" class="specimen-tab" role="tab" aria-selected="false" data-specimen-tab="ci-drift">3. CI 路由防漂移门禁</button>
+          </div>
+          <span class="specimen-meta" id="specimen-caption">匿名合成样例 · 坐标 + 复现 + 补丁</span>
         </div>
-        <pre class="specimen-pre"><code>## [HIGH] 主控 Host 原始文件路由绕过 HTML 预览沙箱隔离
-
-- 分类：同源隔离 / 预览边界 | 置信度：已实证（本地隔离复现）
-- 坐标：apps/daemon/src/raw-files.ts:112-136
-
-### 风险说明
-虽然常规预览已隔离到独立预览子域，但文件查看器的「新标签打开」指向主控 Host 的 `/raw/*` 端点，
-直接返回 `Content-Type: text/html` 且无沙箱 CSP，导致导入项目中的不可信 HTML 与本地控制面 API 同源执行。
-
-### 最小复现（无害探针）
-curl -sSI -H "Sec-Fetch-Dest: document" \
-  "http://127.0.0.1:&lt;PORT&gt;/raw/demo/index.html"
-# 实测：HTTP 200 text/html，无 Content-Security-Policy: sandbox
-# 预期：HTTP 403 或重定向至独立预览源 / 强制 attachment + sandbox CSP
-
-### 最小修复与 CI 回归断言
-- 在主控 Host 的 `/raw/*` 中间件拦截浏览器 document/iframe 主动标记请求；
-- 保留独立预览 Host 正常渲染；
-- 新增 vitest 回归测试：主控 Host 返回 403、独立预览 Host 返回 200。</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="finding"><code>{specimenSnippets.finding}</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="dual-track" hidden><code>{specimenSnippets.dualTrack}</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="ci-drift" hidden><code>{specimenSnippets.ciDrift}</code></pre>
       </div>
+
+      <p class="proof-line">
+        可直接查看/复制的开源起步模板（零依赖、可本地直接运行）：
+        <a href={`${tplBase}/security-invariants.yml`} target="_blank" rel="noopener noreferrer">security-invariants.yml ↗</a> ·
+        <a href={`${tplBase}/dual-track-boundary.test.mjs`} target="_blank" rel="noopener noreferrer">dual-track-boundary.test.mjs ↗</a> ·
+        <a href={`${tplBase}/check-route-auth-drift.mjs`} target="_blank" rel="noopener noreferrer">check-route-auth-drift.mjs ↗</a> ·
+        <a href={`${tplBase}/security-invariants.json`} target="_blank" rel="noopener noreferrer">security-invariants.json ↗</a>
+      </p>
 
       <p class="proof-line">
         可公开核验的工程作品：
@@ -421,6 +478,12 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
       </div>
       <div class="faq-list">
         <details class="faq-item">
+          <summary>什么是「双轨 OJ 安全回归套件」？为什么 AI 写代码团队特别需要？</summary>
+          <p>
+            就像在线判题（OJ）用确定性用例判分一样，我们把每次修掉的权限/隔离边界直接写成进 CI 的离线单测，且强制双轨校验：一是未授权/越权请求必须干净返回 401/403（拒绝把 500 崩溃算成拦截），二是同一接口的合法授权请求必须持续返回 200（防止 AI 重构时“删功能骗过测试”）；配合 0 Token 路由鉴权防漂移脚本，只要后续 Claude/Cursor 新增写接口忘了挂鉴权，PR 合并前立刻红灯拦住。
+          </p>
+        </details>
+        <details class="faq-item">
           <summary>首单安全摸底（¥{AUDIT.trialPriceCny}）如何全额抵扣包月？</summary>
           <p>
             先花 ¥{AUDIT.trialPriceCny} 对 1 个最核心的攻击面做摸底快检；交付后 30 天内如升级为「轻量按月守卫（¥{AUDIT.liteMonthlyCny}/月）」或「活跃团队护航（¥{AUDIT.activeMonthlyCny}/月）」，首月仅需补差价（¥{AUDIT.liteMonthlyCny - AUDIT.trialPriceCny} 或 ¥{AUDIT.activeMonthlyCny - AUDIT.trialPriceCny}）。若觉得不合适，不绑定任何后续消费。
@@ -472,6 +535,30 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
 >
   (() => {
     const form = document.getElementById('audit-intake-form');
+    const specimenTabs = Array.from(document.querySelectorAll('[data-specimen-tab]'));
+    const specimenPanels = Array.from(document.querySelectorAll('[data-specimen-panel]'));
+    const specimenCaption = document.getElementById('specimen-caption');
+    const specimenCaptions = {
+      finding: '匿名合成样例 · 坐标 + 复现 + 补丁',
+      'dual-track': '0 依赖 · 攻击干净拦截 + 同接口合法请求 PASS -> PASS',
+      'ci-drift': '0 Token · 每次 PR 自动拦新路由漏鉴权与历史回归',
+    };
+    specimenTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-specimen-tab');
+        specimenTabs.forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        specimenPanels.forEach((panel) => {
+          panel.hidden = panel.getAttribute('data-specimen-panel') !== key;
+        });
+        if (specimenCaption && key && specimenCaptions[key]) {
+          specimenCaption.textContent = specimenCaptions[key];
+        }
+      });
+    });
     const previewEl = document.getElementById('intake-preview');
     const mailtoBtn = document.getElementById('mailto-btn');
     const copyBtn = document.getElementById('copy-intake-btn');
@@ -1118,6 +1205,50 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
     padding: 10px 18px;
     border-bottom: 1px solid var(--border);
     background: var(--bg-subtle);
+    font-size: var(--sz-sm);
+    color: var(--text-muted);
+  }
+
+  .specimen-head-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+  }
+
+  .specimen-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .specimen-tab {
+    padding: 4px 11px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--sz-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  .specimen-tab.active {
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-weight: 650;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .specimen-meta {
     font-size: var(--sz-sm);
     color: var(--text-muted);
   }

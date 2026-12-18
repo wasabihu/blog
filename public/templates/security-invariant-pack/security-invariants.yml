@@ -1,0 +1,28 @@
+name: Security Invariants (Dual-Track CI Gate)
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  security-invariants:
+    name: Dual-Track Boundary Tests & Route Auth Drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check mutating routes for auth guard drift (0-token)
+        run: node scripts/check-route-auth-drift.mjs --config security-invariants.json --root src
+
+      - name: Run dual-track security regression invariants (Attack rejected + Legit PASS -> PASS)
+        run: node --test tests/security/dual-track-boundary.test.mjs

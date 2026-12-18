@@ -5,6 +5,67 @@ import { AUDIT, SITE, absoluteUrl, withBase } from '../lib/site';
 const workHref = withBase('/work/');
 const auditZhHref = withBase('/zh/audit/');
 const boundariesPostEnHref = withBase('/posts/local-ai-daemon-preview-mcp-security-boundaries-en/');
+const tplBase = withBase('/templates/security-invariant-pack');
+
+const specimenSnippets = {
+  finding: `## [HIGH] Primary-Host Raw File Route Bypasses HTML Preview Sandbox Isolation
+
+- Scope: Same-Origin Isolation / Preview Boundary | Confidence: Verified (Local Repro)
+- Location: apps/daemon/src/raw-files.ts:112-136
+
+### Why It Matters
+While normal previews render on an isolated preview origin, the "Open raw file" route on the
+primary control-plane host serves \`Content-Type: text/html\` without a sandbox CSP, allowing
+untrusted project HTML to run same-origin with local daemon control APIs.
+
+### Minimal Reproduction (Benign Probe)
+curl -sSI -H "Sec-Fetch-Dest: document" \\
+  "http://127.0.0.1:<PORT>/raw/demo/index.html"
+# Observed: HTTP 200 text/html (no Content-Security-Policy: sandbox)
+# Expected: HTTP 403 or redirect to isolated preview origin / attachment + sandbox CSP
+
+### Minimal Fix & CI Regression Guard
+- Block active HTML/SVG document rendering on the primary-host raw-file middleware;
+- Keep isolated preview-host rendering intact;
+- Lock a dual-track CI test: primary host returns 403 (non-5xx) while preview host stays 200.`,
+  dualTrack: `// tests/security/dual-track-boundary.test.mjs (Node 22+, zero deps, < 200ms)
+// Every security invariant checks BOTH tracks: attack blocked cleanly (non-5xx) + legit PASS -> PASS
+test('Invariant #1: unauth & DNS-rebinding blocked while authorized caller stays 200', async () => {
+  // Track 1A (Security): missing Bearer token -> clean 401/403 (never count 5xx crash as a fix)
+  const unauth = await request('POST', '/api/pipes/install');
+  assert.ok(unauth.status === 401 || unauth.status === 403);
+  assert.ok(unauth.status < 500);
+
+  // Track 1B (Security): non-loopback Host header (DNS rebinding) -> clean 403
+  const rebind = await request('POST', '/api/pipes/install', {
+    Host: 'attacker.example:3030',
+    Authorization: 'Bearer local-test-bearer-token',
+  });
+  assert.equal(rebind.status, 403);
+
+  // Track 2 (Legit non-regression PASS -> PASS): same route with valid token stays 200
+  const legit = await request('POST', '/api/pipes/install', {
+    Authorization: 'Bearer local-test-bearer-token',
+  });
+  assert.equal(legit.status, 200);
+  assert.equal(JSON.parse(legit.body).ok, true);
+});`,
+  ciDrift: `# .github/workflows/security-invariants.yml (0 LLM tokens · runs on every PR)
+name: Security Invariants (Dual-Track CI Gate)
+on: [pull_request, push]
+jobs:
+  security-invariants:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      # 1) Fail PR if an AI agent adds a new mutating route without an auth guard or allowlist rationale
+      - run: node scripts/check-route-auth-drift.mjs --config security-invariants.json --root src
+      # 2) Re-run every accumulated dual-track boundary invariant to prevent regressions
+      - run: node --test tests/security/dual-track-boundary.test.mjs`,
+};
 
 const jsonLd = {
   '@context': 'https://schema.org',
@@ -60,7 +121,7 @@ const jsonLd = {
           </div>
         </div>
         <p class="hero-summary">
-          Ongoing white-box security reviews for indie founders and lean teams shipping fast with AI coding agents. Focused on Local AI Daemons, HTML Preview Sandboxes, MCP runtimes, and SaaS auth/billing seams — locking every verified fix into deterministic CI regression tests.
+          Ongoing white-box security reviews for indie founders and lean teams shipping fast with AI coding agents. Every verified boundary is locked into a zero-token, &lt;3s dual-track OJ-style CI suite (attacks cleanly rejected + legitimate traffic <code>PASS → PASS</code>) plus PR route-auth drift checks so future AI refactors never reintroduce fixed bugs.
         </p>
         <div class="hero-actions">
           <a class="btn-primary" href="#book">Start with a ${AUDIT.trialPriceUsd} Check</a>
@@ -123,9 +184,9 @@ const jsonLd = {
           </p>
         </article>
         <article class="surface-cell">
-          <h3>AI-Refactor Regressions &amp; CI Guards</h3>
+          <h3>AI-Refactor Regressions &amp; OJ-Style CI Guards</h3>
           <p>
-            Auth middleware bypassed on new routes, weakened validation, or deleted security assertions introduced during rapid AI sprints — pinned permanently with deterministic CI regression tests.
+            Catch new unauthenticated routes, weakened checks, or "delete-the-feature" fake fixes during rapid AI sprints — pinning every boundary with <strong>clean attack rejection (non-5xx) + legitimate <code>PASS → PASS</code></strong> dual-track tests and PR route-drift checks.
           </p>
         </article>
       </div>
@@ -139,9 +200,9 @@ const jsonLd = {
 
       <article class="trial-band">
         <div class="trial-copy">
-          <h3>First-Time Security Check (48h Single-Surface Trial)</h3>
+          <h3>First-Time Security Check (48h Single-Surface + Starter OJ CI Pack)</h3>
           <p>
-            Not ready for a retainer yet? Pick your highest-risk subsystem (Local Daemon/Preview, MCP runtime, or Auth/Billing) and get a zero-slop report plus 1 free re-check in 48 hours. <strong>Upgrade to a monthly plan within 30 days and the full ${AUDIT.trialPriceUsd} is credited toward Month 1.</strong>
+            Not ready for a retainer yet? Pick your highest-risk subsystem (Local Daemon/Preview, MCP runtime, or Auth/Billing) and get a zero-slop report, minimal fix diffs, plus a <strong>starter Security Invariant Pack (3–5 dual-track CI tests &amp; route-auth drift GitHub Action)</strong> — so even if no critical flaw is found, you keep a working CI guardrail. <strong>Upgrade within 30 days and the full ${AUDIT.trialPriceUsd} is credited toward Month 1.</strong>
           </p>
         </div>
         <div class="trial-action">
@@ -169,7 +230,7 @@ const jsonLd = {
             <li>Strictly month-to-month with zero annual lock-in</li>
             <li>Up to 2 security-critical PR or release reviews per month (auth, billing, MCP, file/SSRF)</li>
             <li>Minimal fix diffs for High/Critical findings so your team merges cleanly</li>
-            <li>Ongoing deterministic CI regression tests plus &le; 24h async written turnaround</li>
+            <li>Compounding dual-track OJ CI regression tests (attack 401/403 + legit 200) with &le; 24h async reply</li>
           </ul>
           <div class="plan-foot">
             <a class="btn-primary" href="#book" data-pick-tier="lite">Select Lite Guard</a>
@@ -189,8 +250,8 @@ const jsonLd = {
           </div>
           <ul class="plan-list">
             <li>1 subsystem slice or high-risk PR review every week (4/month, no whole-repo LoC cap)</li>
-            <li>Merge-ready fix PRs plus a maintained zero-token CI regression suite</li>
-            <li>Community security triage for incoming security issues &amp; GitHub PVR reports</li>
+            <li>Merge-ready fix PRs plus a maintained 0-token / &lt;3s dual-track CI suite &amp; route-auth drift gate</li>
+            <li>Community security triage for incoming security issues &amp; GitHub PVR reports (with regression tests)</li>
             <li>Fractional async AppSec at a fraction of a full-time security hire</li>
           </ul>
           <div class="plan-foot">
@@ -270,34 +331,30 @@ const jsonLd = {
 
     <section id="deliverable" class="audit-block" aria-labelledby="sample-title">
       <div class="block-head">
-        <h2 id="sample-title">Sample Finding Format (Synthetic)</h2>
-        <p class="block-note">Real client reports and undisclosed PVR drafts remain strictly confidential.</p>
+        <h2 id="sample-title">Deliverables &amp; OJ-Style Security Invariant Pack</h2>
+        <p class="block-note">Real client reports and undisclosed PVRs stay strictly confidential. Below are the three standard artifacts shipped into your repo (0 tokens, offline, &lt;3s in GitHub Actions).</p>
       </div>
       <div class="specimen-output">
-        <div class="specimen-output-head">
-          <span>Synthetic example · Markdown + Minimal Patch + CI Regression Guard</span>
+        <div class="specimen-output-head specimen-head-tabs">
+          <div class="specimen-tabs" role="tablist" aria-label="Deliverable specimen tabs">
+            <button type="button" class="specimen-tab active" role="tab" aria-selected="true" data-specimen-tab="finding">1. Finding + Patch</button>
+            <button type="button" class="specimen-tab" role="tab" aria-selected="false" data-specimen-tab="dual-track">2. Dual-Track OJ Test</button>
+            <button type="button" class="specimen-tab" role="tab" aria-selected="false" data-specimen-tab="ci-drift">3. CI Route-Drift Gate</button>
+          </div>
+          <span class="specimen-meta" id="specimen-caption">Synthetic example · Coordinates + Repro + Patch</span>
         </div>
-        <pre class="specimen-pre"><code>## [HIGH] Primary-Host Raw File Route Bypasses HTML Preview Sandbox Isolation
-
-- Scope: Same-Origin Isolation / Preview Boundary | Confidence: Verified (Local Repro)
-- Location: apps/daemon/src/raw-files.ts:112-136
-
-### Why It Matters
-While normal previews render on an isolated preview origin, the "Open raw file" route on the
-primary control-plane host serves `Content-Type: text/html` without a sandbox CSP, allowing
-untrusted project HTML to run same-origin with local daemon control APIs.
-
-### Minimal Reproduction (Benign Probe)
-curl -sSI -H "Sec-Fetch-Dest: document" \
-  "http://127.0.0.1:&lt;PORT&gt;/raw/demo/index.html"
-# Observed: HTTP 200 text/html (no Content-Security-Policy: sandbox)
-# Expected: HTTP 403 or redirect to isolated preview origin / attachment + sandbox CSP
-
-### Minimal Fix &amp; CI Regression Guard
-- Block active HTML/SVG document rendering on the primary-host raw-file middleware;
-- Keep isolated preview-host rendering intact;
-- Add vitest regression asserting primary host returns 403 while preview host returns 200.</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="finding"><code>{specimenSnippets.finding}</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="dual-track" hidden><code>{specimenSnippets.dualTrack}</code></pre>
+        <pre class="specimen-pre" data-specimen-panel="ci-drift" hidden><code>{specimenSnippets.ciDrift}</code></pre>
       </div>
+
+      <p class="proof-line">
+        Inspect &amp; run the zero-dependency starter pack directly:
+        <a href={`${tplBase}/security-invariants.yml`} target="_blank" rel="noopener noreferrer">security-invariants.yml ↗</a> ·
+        <a href={`${tplBase}/dual-track-boundary.test.mjs`} target="_blank" rel="noopener noreferrer">dual-track-boundary.test.mjs ↗</a> ·
+        <a href={`${tplBase}/check-route-auth-drift.mjs`} target="_blank" rel="noopener noreferrer">check-route-auth-drift.mjs ↗</a> ·
+        <a href={`${tplBase}/security-invariants.json`} target="_blank" rel="noopener noreferrer">security-invariants.json ↗</a>
+      </p>
 
       <p class="proof-line">
         Verifiable public work:
@@ -420,6 +477,12 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
       </div>
       <div class="faq-list">
         <details class="faq-item">
+          <summary>What is an OJ-style dual-track CI security suite and why do AI-coding teams need it?</summary>
+          <p>
+            Like an online judge (OJ) grading deterministic test cases, every fixed authorization or sandbox boundary is turned into a fast offline CI test asserting two tracks together: unauthorized/cross-boundary probes must be rejected cleanly with 401/403 (never an unhandled 500 crash), while legitimate authorized requests on the exact same route must keep returning 200 (preventing AI agents from passing tests by breaking features). Paired with our zero-token route-auth drift script, any PR where Claude or Cursor adds a new unguarded mutating route fails CI before merge.
+          </p>
+        </details>
+        <details class="faq-item">
           <summary>How does the ${AUDIT.trialPriceUsd} credit toward Month 1 work?</summary>
           <p>
             Start with a ${AUDIT.trialPriceUsd} First-Time Security Check on your highest-risk surface. Upgrade to Lite Guard (${AUDIT.liteMonthlyUsd}/mo) or Active Team Guard (${AUDIT.activeMonthlyUsd}/mo) within 30 days and the full ${AUDIT.trialPriceUsd} is credited against Month 1 (you only pay ${AUDIT.liteMonthlyUsd - AUDIT.trialPriceUsd} or ${AUDIT.activeMonthlyUsd - AUDIT.trialPriceUsd}). No obligation if you stop after the check.
@@ -471,6 +534,30 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
 >
   (() => {
     const form = document.getElementById('audit-intake-form');
+    const specimenTabs = Array.from(document.querySelectorAll('[data-specimen-tab]'));
+    const specimenPanels = Array.from(document.querySelectorAll('[data-specimen-panel]'));
+    const specimenCaption = document.getElementById('specimen-caption');
+    const specimenCaptions = {
+      finding: 'Synthetic example · Coordinates + Repro + Patch',
+      'dual-track': 'Zero deps · Clean attack block (non-5xx) + Same-route legit PASS -> PASS',
+      'ci-drift': 'Zero tokens · Fails PR on unguarded new routes or regressions',
+    };
+    specimenTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        const key = tab.getAttribute('data-specimen-tab');
+        specimenTabs.forEach((btn) => {
+          const active = btn === tab;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        specimenPanels.forEach((panel) => {
+          panel.hidden = panel.getAttribute('data-specimen-panel') !== key;
+        });
+        if (specimenCaption && key && specimenCaptions[key]) {
+          specimenCaption.textContent = specimenCaptions[key];
+        }
+      });
+    });
     const previewEl = document.getElementById('intake-preview');
     const mailtoBtn = document.getElementById('mailto-btn');
     const copyBtn = document.getElementById('copy-intake-btn');
@@ -1112,6 +1199,50 @@ curl -sSI -H "Sec-Fetch-Dest: document" \
     padding: 10px 18px;
     border-bottom: 1px solid var(--border);
     background: var(--bg-subtle);
+    font-size: var(--sz-sm);
+    color: var(--text-muted);
+  }
+
+  .specimen-head-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+  }
+
+  .specimen-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+  }
+
+  .specimen-tab {
+    padding: 4px 11px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-family: inherit;
+    font-size: var(--sz-sm);
+    font-weight: 550;
+    cursor: pointer;
+    transition: background 150ms var(--ease-out), color 150ms var(--ease-out);
+  }
+
+  .specimen-tab.active {
+    background: var(--bg-subtle);
+    color: var(--text);
+    font-weight: 650;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .specimen-meta {
     font-size: var(--sz-sm);
     color: var(--text-muted);
   }

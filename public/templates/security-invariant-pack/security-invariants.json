@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "pack_name": "Async AppSec Guard — Security Invariant Pack",
+  "auth_guard_identifiers": [
+    "requireSession",
+    "verifyStripeWebhook"
+  ],
+  "public_mutating_routes": [
+    {
+      "route": "POST src/app/api/webhooks/stripe/route.ts",
+      "reason": "Public webhook entrypoint protected by HMAC signature verification (verifyStripeWebhook)."
+    }
+  ],
+  "dual_track_invariants": [
+    {
+      "id": "INV-001",
+      "boundary": "POST /api/pipes/install — require auth + loopback Host, keep authorized caller 200",
+      "test": "tests/security/dual-track-boundary.test.mjs"
+    }
+  ]
+}
