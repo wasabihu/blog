@@ -14,6 +14,8 @@ translationSlug: "seroval-boxed-node-bypass-ghsa-pvcv-37fw-hmv7-en"
 featured: true
 draft: false
 crossPosts:
+  - label: "X (@wasabi1029)"
+    url: "https://x.com/wasabi1029/status/2134998985568124974"
   - label: "GHSA-pvcv-37fw-hmv7"
     url: "https://github.com/lxsmnsyc/seroval/security/advisories/GHSA-pvcv-37fw-hmv7"
   - label: "Fix Commit (1.8.6)"
