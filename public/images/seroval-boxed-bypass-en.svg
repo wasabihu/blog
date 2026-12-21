@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="100%" role="img" aria-labelledby="seroval-en-title">
+  <title id="seroval-en-title">seroval Boxed Node Bypass (GHSA-pvcv-37fw-hmv7) Before and After Fix</title>
+  <rect width="1040" height="520" rx="20" fill="#0B0F19" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="38" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="700">seroval Deserializer Boundary: GHSA-pvcv-37fw-hmv7 Before vs. After</text>
+  <text x="32" y="58" fill="#94A3B8" font-family="'SF Mono', monospace" font-size="11.5">How Object(fn) === fn turns Boxed into a tag-laundering wrapper—and the 1.8.6 / 1.9.0 dual-decoder fix</text>
+
+  <!-- Panel 1: Vulnerable Flow (<= 1.8.5) -->
+  <rect x="28" y="74" width="984" height="202" rx="16" fill="#131B2E" stroke="#7F1D1D" stroke-width="1.2"/>
+  <rect x="44" y="88" width="256" height="24" rx="6" fill="#3B1219" stroke="#991B1B" stroke-width="1"/>
+  <text x="56" y="104" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="11" font-weight="600">BEFORE · seroval &lt;= 1.8.5 (Bypass)</text>
+  <text x="314" y="104" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">Default fromJSON, fromCrossJSON, createCrossDeserializer, and pre-1.9.0 binary decoder</text>
+
+  <!-- Step 1 -->
+  <rect x="44" y="126" width="208" height="132" rx="12" fill="#0B0F19" stroke="#334155" stroke-width="1"/>
+  <text x="58" y="149" fill="#94A3B8" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">1. Untrusted AST / Wire</text>
+  <text x="58" y="173" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11.5">obj["then"] =</text>
+  <text x="68" y="193" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">Boxed(id, inner)</text>
+  <text x="68" y="213" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5">inner = IteratorFactory</text>
+  <text x="58" y="242" fill="#64748B" font-family="-apple-system, sans-serif" font-size="10.5">Wrap restricted node in Boxed</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="256" y1="192" x2="282" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="278,187 287,192 278,197" fill="#F87171"/>
+
+  <!-- Step 2 -->
+  <rect x="288" y="126" width="218" height="132" rx="12" fill="#0B0F19" stroke="#7F1D1D" stroke-width="1"/>
+  <text x="302" y="149" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">2. Key Guard (Outer Tag)</text>
+  <text x="302" y="173" fill="#E2E8F0" font-family="'SF Mono', monospace" font-size="11">validatePropertyValue()</text>
+  <text x="302" y="192" fill="#E2E8F0" font-family="'SF Mono', monospace" font-size="11">deserializeObjectAssign()</text>
+  <text x="302" y="216" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="10.5">value.t === Boxed ≠ Iterator</text>
+  <text x="302" y="242" fill="#FCA5A5" font-family="-apple-system, sans-serif" font-size="10.5" font-weight="600">→ Outer tag laundered, passes</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="510" y1="192" x2="536" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="532,187 541,192 532,197" fill="#F87171"/>
+
+  <!-- Step 3 -->
+  <rect x="542" y="126" width="222" height="132" rx="12" fill="#0B0F19" stroke="#B45309" stroke-width="1.2"/>
+  <text x="556" y="149" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">3. deserializeBoxed</text>
+  <text x="556" y="173" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">Object(deserialize(f))</text>
+  <text x="556" y="193" fill="#CBD5E1" font-family="-apple-system, sans-serif" font-size="10.5">ECMAScript ToObject semantics:</text>
+  <text x="556" y="215" fill="#FDE68A" font-family="'SF Mono', monospace" font-size="11.5" font-weight="700">Object(fn) === fn</text>
+  <text x="556" y="242" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="10.5">Returns fn intact &amp; registers ref</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="768" y1="192" x2="794" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="790,187 799,192 790,197" fill="#F87171"/>
+
+  <!-- Step 4 -->
+  <rect x="800" y="126" width="196" height="132" rx="12" fill="#1F1218" stroke="#DC2626" stroke-width="1.2"/>
+  <text x="814" y="149" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">4. Impact on Caller</text>
+  <text x="814" y="175" fill="#F8FAFC" font-family="-apple-system, sans-serif" font-size="11.5" font-weight="600">Function under any key</text>
+  <text x="814" y="199" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="10.5">• then → hanging await DoS</text>
+  <text x="814" y="220" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="10.5">• toJSON / toString</text>
+  <text x="814" y="240" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="10.5">• hasOwnProperty confusion</text>
+
+  <!-- Panel 2: Fixed Flow (>= 1.8.6 / 1.9.0) -->
+  <rect x="28" y="294" width="984" height="202" rx="16" fill="#131B2E" stroke="#166534" stroke-width="1.2"/>
+  <rect x="44" y="308" width="286" height="24" rx="6" fill="#0B291E" stroke="#15803D" stroke-width="1"/>
+  <text x="56" y="324" fill="#86EFAC" font-family="'SF Mono', monospace" font-size="11" font-weight="600">AFTER · seroval &gt;= 1.8.6 &amp; 1.9.0 (Fixed)</text>
+  <text x="344" y="324" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="11.5">Runtime primitive allowlist enforced in both JSON (154db55) and Binary (8f1eb0b) decoders</text>
+
+  <!-- Fix Step 1 -->
+  <rect x="44" y="346" width="246" height="132" rx="12" fill="#0B0F19" stroke="#24314A" stroke-width="1"/>
+  <text x="58" y="369" fill="#7DD3FC" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">1. Both deserializeBoxed()</text>
+  <text x="58" y="395" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">JSON:   core/context/deserializer</text>
+  <text x="58" y="416" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">Binary: binary/deserializer</text>
+  <text x="58" y="442" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="10.5">Decode inner runtime value first</text>
+  <text x="58" y="461" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="10.5">Validate before calling Object()</text>
+
+  <!-- Arrow F1->F2 -->
+  <line x1="294" y1="412" x2="328" y2="412" stroke="#38BDF8" stroke-width="2"/>
+  <polygon points="324,407 333,412 324,417" fill="#38BDF8"/>
+
+  <!-- Fix Step 2 -->
+  <rect x="334" y="346" width="298" height="132" rx="12" fill="#0B0F19" stroke="#0284C7" stroke-width="1.2"/>
+  <text x="348" y="369" fill="#38BDF8" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">2. Explicit switch (typeof value)</text>
+  <text x="348" y="396" fill="#86EFAC" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">case 'boolean' | 'number'</text>
+  <text x="368" y="416" fill="#86EFAC" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">| 'string' | 'bigint':</text>
+  <text x="348" y="440" fill="#CBD5E1" font-family="-apple-system, sans-serif" font-size="10.5">Allow only 4 boxable primitive kinds</text>
+  <text x="348" y="460" fill="#94A3B8" font-family="-apple-system, sans-serif" font-size="10.5">Verify runtime value, not outer AST tag</text>
+
+  <!-- Arrow F2->F3 top (allow) -->
+  <line x1="636" y1="382" x2="670" y2="382" stroke="#22C55E" stroke-width="2"/>
+  <polygon points="666,377 675,382 666,387" fill="#22C55E"/>
+
+  <!-- Arrow F2->F3 bottom (reject) -->
+  <line x1="636" y1="444" x2="670" y2="444" stroke="#F87171" stroke-width="2"/>
+  <polygon points="666,439 675,444 666,449" fill="#F87171"/>
+
+  <!-- Fix Step 3 Top: Allow -->
+  <rect x="676" y="346" width="320" height="60" rx="10" fill="#0B1F17" stroke="#16A34A" stroke-width="1"/>
+  <text x="690" y="370" fill="#86EFAC" font-family="'SF Mono', sans-serif" font-size="11" font-weight="600">Primitives → Object(value) boxed safely</text>
+  <text x="690" y="392" fill="#94A3B8" font-family="'SF Mono', monospace" font-size="9.5">Object(true), Object(42), Object("ok"), Object(1n)</text>
+
+  <!-- Fix Step 3 Bottom: Reject -->
+  <rect x="676" y="416" width="320" height="62" rx="10" fill="#1F1218" stroke="#DC2626" stroke-width="1"/>
+  <text x="690" y="439" fill="#FCA5A5" font-family="'SF Mono', sans-serif" font-size="11" font-weight="600">Anything else → Fail-Closed throw</text>
+  <text x="690" y="462" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="9.5">MalformedNodeError / MalformedBinaryTypeError</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 520" width="100%" role="img" aria-labelledby="seroval-zh-title">
+  <title id="seroval-zh-title">seroval Boxed 节点绕过迭代器键校验（GHSA-pvcv-37fw-hmv7）与修复对比图</title>
+  <rect width="1040" height="520" rx="20" fill="#0B0F19" stroke="#1E293B" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="32" y="38" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif" font-size="17" font-weight="700">seroval 反序列化安全边界对比：GHSA-pvcv-37fw-hmv7</text>
+  <text x="32" y="58" fill="#94A3B8" font-family="'SF Mono', 'PingFang SC', monospace" font-size="11.5">外层标签校验如何被 Object(fn) === fn 透明包装绕过，以及 1.8.6 / 1.9.0 的双解码器白名单收口</text>
+
+  <!-- Panel 1: Vulnerable Flow (<= 1.8.5) -->
+  <rect x="28" y="74" width="984" height="202" rx="16" fill="#131B2E" stroke="#7F1D1D" stroke-width="1.2"/>
+  <rect x="44" y="88" width="218" height="24" rx="6" fill="#3B1219" stroke="#991B1B" stroke-width="1"/>
+  <text x="56" y="104" fill="#FCA5A5" font-family="'SF Mono', 'PingFang SC', monospace" font-size="11" font-weight="600">修复前 · seroval &lt;= 1.8.5（绕过）</text>
+  <text x="278" y="104" fill="#94A3B8" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5">默认 fromJSON / fromCrossJSON / createCrossDeserializer 及 1.9.0-pre Binary 均受影响</text>
+
+  <!-- Step 1 -->
+  <rect x="44" y="126" width="208" height="132" rx="12" fill="#0B0F19" stroke="#334155" stroke-width="1"/>
+  <text x="58" y="149" fill="#94A3B8" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">1. 不可信 AST / Binary</text>
+  <text x="58" y="173" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11.5">obj["then"] =</text>
+  <text x="68" y="193" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">Boxed(id, inner)</text>
+  <text x="68" y="213" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5">inner = IteratorFactory</text>
+  <text x="58" y="242" fill="#64748B" font-family="'PingFang SC', sans-serif" font-size="10.5">在受限迭代器外套一层 Boxed</text>
+
+  <!-- Arrow 1->2 -->
+  <line x1="256" y1="192" x2="282" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="278,187 287,192 278,197" fill="#F87171"/>
+
+  <!-- Step 2 -->
+  <rect x="288" y="126" width="218" height="132" rx="12" fill="#0B0F19" stroke="#7F1D1D" stroke-width="1"/>
+  <text x="302" y="149" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">2. 属性键守卫（仅看外层）</text>
+  <text x="302" y="173" fill="#E2E8F0" font-family="'SF Mono', monospace" font-size="11">validatePropertyValue()</text>
+  <text x="302" y="192" fill="#E2E8F0" font-family="'SF Mono', monospace" font-size="11">deserializeObjectAssign()</text>
+  <text x="302" y="216" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="10.5">value.t === Boxed ≠ Iterator</text>
+  <text x="302" y="242" fill="#FCA5A5" font-family="'PingFang SC', sans-serif" font-size="10.5" font-weight="600">→ 外层标签“漂白”，放行</text>
+
+  <!-- Arrow 2->3 -->
+  <line x1="510" y1="192" x2="536" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="532,187 541,192 532,197" fill="#F87171"/>
+
+  <!-- Step 3 -->
+  <rect x="542" y="126" width="222" height="132" rx="12" fill="#0B0F19" stroke="#B45309" stroke-width="1.2"/>
+  <text x="556" y="149" fill="#FBBF24" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">3. deserializeBoxed 盲目装箱</text>
+  <text x="556" y="173" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">Object(deserialize(f))</text>
+  <text x="556" y="193" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="10.5">ECMAScript 规范语义：</text>
+  <text x="556" y="215" fill="#FDE68A" font-family="'SF Mono', monospace" font-size="11.5" font-weight="700">Object(fn) === fn</text>
+  <text x="556" y="242" fill="#94A3B8" font-family="'PingFang SC', sans-serif" font-size="10.5">函数无损透传并注册到 refs</text>
+
+  <!-- Arrow 3->4 -->
+  <line x1="768" y1="192" x2="794" y2="192" stroke="#F87171" stroke-width="2"/>
+  <polygon points="790,187 799,192 790,197" fill="#F87171"/>
+
+  <!-- Step 4 -->
+  <rect x="800" y="126" width="196" height="132" rx="12" fill="#1F1218" stroke="#DC2626" stroke-width="1.2"/>
+  <text x="814" y="149" fill="#FCA5A5" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">4. 边界失守后果</text>
+  <text x="814" y="175" fill="#F8FAFC" font-family="'PingFang SC', sans-serif" font-size="11.5" font-weight="600">任意键获函数属性</text>
+  <text x="814" y="199" fill="#CBD5E1" font-family="'SF Mono', 'PingFang SC', monospace" font-size="10.5">• then → 永久挂起 DoS</text>
+  <text x="814" y="220" fill="#CBD5E1" font-family="'SF Mono', 'PingFang SC', monospace" font-size="10.5">• toJSON / toString</text>
+  <text x="814" y="240" fill="#CBD5E1" font-family="'SF Mono', 'PingFang SC', monospace" font-size="10.5">• hasOwnProperty 混淆</text>
+
+  <!-- Panel 2: Fixed Flow (>= 1.8.6 / 1.9.0) -->
+  <rect x="28" y="294" width="984" height="202" rx="16" fill="#131B2E" stroke="#166534" stroke-width="1.2"/>
+  <rect x="44" y="308" width="276" height="24" rx="6" fill="#0B291E" stroke="#15803D" stroke-width="1"/>
+  <text x="56" y="324" fill="#86EFAC" font-family="'SF Mono', 'PingFang SC', monospace" font-size="11" font-weight="600">修复后 · seroval &gt;= 1.8.6 &amp; 1.9.0（闭环）</text>
+  <text x="336" y="324" fill="#94A3B8" font-family="-apple-system, 'PingFang SC', sans-serif" font-size="11.5">JSON（154db55）与 Binary（8f1eb0b）双解码器同步执行运行时原始类型白名单校验</text>
+
+  <!-- Fix Step 1 -->
+  <rect x="44" y="346" width="246" height="132" rx="12" fill="#0B0F19" stroke="#24314A" stroke-width="1"/>
+  <text x="58" y="369" fill="#7DD3FC" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">1. 双解码器 deserializeBoxed</text>
+  <text x="58" y="395" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">JSON:   core/context/deserializer</text>
+  <text x="58" y="416" fill="#F8FAFC" font-family="'SF Mono', monospace" font-size="11">Binary: binary/deserializer</text>
+  <text x="58" y="442" fill="#94A3B8" font-family="'PingFang SC', sans-serif" font-size="10.5">先解出内层真实运行时值 value</text>
+  <text x="58" y="461" fill="#94A3B8" font-family="'PingFang SC', sans-serif" font-size="10.5">在调用 Object() 之前先做检查</text>
+
+  <!-- Arrow F1->F2 -->
+  <line x1="294" y1="412" x2="328" y2="412" stroke="#38BDF8" stroke-width="2"/>
+  <polygon points="324,407 333,412 324,417" fill="#38BDF8"/>
+
+  <!-- Fix Step 2 -->
+  <rect x="334" y="346" width="298" height="132" rx="12" fill="#0B0F19" stroke="#0284C7" stroke-width="1.2"/>
+  <text x="348" y="369" fill="#38BDF8" font-family="'SF Mono', monospace" font-size="10.5" font-weight="600">2. 显式 switch (typeof value) 白名单</text>
+  <text x="348" y="396" fill="#86EFAC" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">case 'boolean' | 'number'</text>
+  <text x="368" y="416" fill="#86EFAC" font-family="'SF Mono', monospace" font-size="11.5" font-weight="600">| 'string' | 'bigint':</text>
+  <text x="348" y="440" fill="#CBD5E1" font-family="'PingFang SC', sans-serif" font-size="10.5">仅允许 4 类可装箱原始值进入 Object()</text>
+  <text x="348" y="460" fill="#94A3B8" font-family="'PingFang SC', sans-serif" font-size="10.5">不信任外层 AST 标签，直接校验运行时值</text>
+
+  <!-- Arrow F2->F3 top (allow) -->
+  <line x1="636" y1="382" x2="670" y2="382" stroke="#22C55E" stroke-width="2"/>
+  <polygon points="666,377 675,382 666,387" fill="#22C55E"/>
+
+  <!-- Arrow F2->F3 bottom (reject) -->
+  <line x1="636" y1="444" x2="670" y2="444" stroke="#F87171" stroke-width="2"/>
+  <polygon points="666,439 675,444 666,449" fill="#F87171"/>
+
+  <!-- Fix Step 3 Top: Allow -->
+  <rect x="676" y="346" width="320" height="60" rx="10" fill="#0B1F17" stroke="#16A34A" stroke-width="1"/>
+  <text x="690" y="370" fill="#86EFAC" font-family="'SF Mono', 'PingFang SC', monospace" font-size="11" font-weight="600">合法原始值 → Object(value) 正常装箱</text>
+  <text x="690" y="392" fill="#94A3B8" font-family="'SF Mono', monospace" font-size="9.5">Object(true), Object(42), Object("ok"), Object(1n)</text>
+
+  <!-- Fix Step 3 Bottom: Reject -->
+  <rect x="676" y="416" width="320" height="62" rx="10" fill="#1F1218" stroke="#DC2626" stroke-width="1"/>
+  <text x="690" y="439" fill="#FCA5A5" font-family="'SF Mono', 'PingFang SC', monospace" font-size="11" font-weight="600">其他任意类型 → Fail-Closed 立即抛错</text>
+  <text x="690" y="462" fill="#CBD5E1" font-family="'SF Mono', monospace" font-size="9.5">MalformedNodeError / MalformedBinaryTypeError</text>
+</svg>
