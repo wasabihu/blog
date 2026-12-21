@@ -14,6 +14,8 @@ translationSlug: "seroval-boxed-node-bypass-ghsa-pvcv-37fw-hmv7-en"
 featured: true
 draft: false
 crossPosts:
+  - label: "掘金全文"
+    url: "https://juejin.cn/post/7721566370794930195"
   - label: "X (@wasabi1029)"
     url: "https://x.com/wasabi1029/status/2134998985568124974"
   - label: "GHSA-pvcv-37fw-hmv7"
