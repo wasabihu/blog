@@ -8,6 +8,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
+    "check:voice": "node scripts/check-voice.mjs",
     "new": "node scripts/new-post.mjs"
   },
   "dependencies": {
