@@ -12,6 +12,8 @@ tags:
 project: "claimcite"
 featured: true
 crossPosts:
+  - label: "DEV.to"
+    url: "https://dev.to/wasabi_hu_d2b4b4d9b9f6bda/why-your-llm-should-never-grade-its-own-homework-deterministic-citation-numeric-proof-bundles-in-2c5c"
   - label: "ClaimCite v0.11.1 (GitHub)"
     url: "https://github.com/wasabihu/claimcite"
   - label: "VeriCompile v0.1.1 (GitHub)"
