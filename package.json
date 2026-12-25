@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "check:voice": "node scripts/check-voice.mjs",
+    "test:voice": "node --test scripts/check-voice.test.mjs",
     "new": "node scripts/new-post.mjs"
   },
   "dependencies": {
