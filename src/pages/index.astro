@@ -18,18 +18,16 @@ const enCount = posts.filter((p) => p.data.lang === 'en').length;
 ---
 
 <BaseLayout title={SITE.title} description={SITE.description} canonicalPath="/">
-  <section class="hero">
-    <div class="hero-kicker">Rust MCP · Local AI Agents · Verifiable Benchmarks</div>
-    <h1>Engineering Notes &amp; Deep Dives</h1>
+  <section class="masthead home-intro">
+    <h1>Engineering Notes</h1>
     <p class="hero-desc">
-      {SITE.description}
-      <br />
-      {SITE.descriptionZh}
+      Rust, local AI agents and security.<br />
+      <span lang="zh-CN">我做的开源工具、跑过的测试和踩过的坑。</span>
     </p>
     <div class="hero-links">
-      <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub @wasabihu ↗</a>
+      <a href={SITE.githubUrl} target="_blank" rel="noopener noreferrer">GitHub<span> @wasabihu</span> ↗</a>
       <span>·</span>
-      <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X @wasabi1029 ↗</a>
+      <a href={SITE.xUrl} target="_blank" rel="noopener noreferrer">X<span> @wasabi1029</span> ↗</a>
       <span>·</span>
       <a href={withBase('/rss.xml')}>RSS Feed</a>
       <span>·</span>
@@ -38,8 +36,8 @@ const enCount = posts.filter((p) => p.data.lang === 'en').length;
   </section>
 
   <section aria-label="Articles">
-    <div class="section-bar">
-      <h2 class="section-title">Writing ({posts.length})</h2>
+    <div class="section-bar archive-head">
+      <h2 class="section-title">Articles</h2>
       <div class="filter-pills" role="group" aria-label="Filter articles by language">
         <button class="pill-btn" type="button" data-filter="all" aria-pressed="true">
           All ({posts.length})
@@ -65,20 +63,15 @@ const enCount = posts.filter((p) => p.data.lang === 'en').length;
                   <time class="post-date" datetime={post.data.pubDate.toISOString()}>
                     {formatDate(post.data.pubDate, 'zh')}
                   </time>
-                  <span class:list={['lang-badge', post.data.lang]}>
-                    {post.data.lang === 'zh' ? '中文' : 'EN'}
-                  </span>
+                  <span>{post.data.lang === 'zh' ? `中文 · ${mins} 分钟` : `EN · ${mins} min`}</span>
                 </div>
-                <div>
+                <div lang={post.data.lang === 'zh' ? 'zh-CN' : 'en'}>
                   <h3 class="post-title">{post.data.title}</h3>
                   <p class="post-desc">{post.data.description}</p>
-                  <div class="post-foot">
-                    <span>{post.data.lang === 'zh' ? `约 ${mins} 分钟阅读` : `${mins} min read`}</span>
-                    {post.data.tags.slice(0, 4).map((tag) => (
-                      <span class="tag-chip">{tag}</span>
-                    ))}
-                  </div>
                 </div>
+                <svg class="post-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                  <path d="M3 12h17m-7-7 7 7-7 7"/>
+                </svg>
               </a>
             </li>
           );
@@ -89,8 +82,8 @@ const enCount = posts.filter((p) => p.data.lang === 'en').length;
 
   <section class="projects-section" aria-label="Open Source Matrix">
     <div class="section-bar">
-      <h2 class="section-title">Open-Source Matrix</h2>
-      <a class="back-link" style="margin-bottom: 0;" href={withBase('/projects/')}>View all projects →</a>
+      <h2 class="section-title">Open source projects</h2>
+      <a class="back-link" href={withBase('/projects/')}>View all projects →</a>
     </div>
     <div class="projects-grid">
       {
