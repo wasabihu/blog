@@ -37,6 +37,14 @@ const otherZhCount = visibleOtherPosts.filter((p) => p.data.lang === 'zh').lengt
 const otherEnCount = visibleOtherPosts.filter((p) => p.data.lang === 'en').length;
 const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+// Keep third-level headings reachable without showing every subsection at once.
+const chapters: { heading: typeof toc[number]; children: typeof toc }[] = [];
+for (const heading of toc) {
+  const last = chapters.at(-1);
+  if (heading.depth === 3 && last?.heading.depth === 2) last.children.push(heading);
+  else chapters.push({ heading, children: [] });
+}
+const hasOutline = chapters.length > 0 || post.data.crossPosts.length > 0;
 const mins = estimateReadingMinutes(post.body || '', post.data.lang);
 const isZh = post.data.lang === 'zh';
 const canonicalPath = `/posts/${post.id}/`;
@@ -70,73 +78,105 @@ const jsonLd = {
   publishedTime={post.data.pubDate.toISOString()}
   jsonLd={jsonLd}
 >
-  <div class="article-shell">
-    <article>
-      <header class="article-header">
-        <a class="back-link" href={withBase('/')}>
-          ← {isZh ? '返回全部文章' : 'Back to all articles'}
-        </a>
-
-        <div class="article-meta-row">
-          <span class:list={['lang-badge', post.data.lang]}>{isZh ? '中文' : 'EN'}</span>
-          <time datetime={post.data.pubDate.toISOString()}>
-            {formatDate(post.data.pubDate, post.data.lang)}
-          </time>
-          <span>·</span>
-          <span>{isZh ? `约 ${mins} 分钟阅读` : `${mins} min read`}</span>
-          {post.data.project && (
-            <>
-              <span>·</span>
-              <span class="tag-chip">{post.data.project}</span>
-            </>
-          )}
-        </div>
-
-        <h1 class="article-title">{post.data.title}</h1>
-        <p class="article-subtitle">{post.data.description}</p>
-
-        {translation && (
-          <a class="translation-banner" href={withBase(`/posts/${translation.id}/`)}>
-            {isZh ? '🌐 Read English Version →' : '🌐 阅读中文版本 →'}
-          </a>
-        )}
-
-        <div class="post-foot">
-          {post.data.tags.map((tag) => (
-            <span class="tag-chip">#{tag}</span>
-          ))}
-        </div>
-
-        {post.data.crossPosts.length > 0 && (
-          <div class="crossposts-row">
-            <span>{isZh ? '相关链接 / 同步发布：' : 'Links & cross-posts:'}</span>
-            {post.data.crossPosts.map((cp) => (
-              <a class="crosspost-link" href={cp.url} target="_blank" rel="noopener noreferrer">
-                {cp.label} ↗
-              </a>
-            ))}
-          </div>
-        )}
-      </header>
-
-      {toc.length > 0 && (
-        <details class="mobile-toc">
-          <summary>{isZh ? '目录' : 'On this page'}</summary>
-          <ul class="toc-list">
-            {toc.map((h) => (
-              <li>
-                <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`}>
-                  {h.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </details>
+  <header class="masthead article-header">
+    <h1 class="article-title">{post.data.title}</h1>
+    <div class="article-meta-row">
+      <time datetime={post.data.pubDate.toISOString()}>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>
+        </svg>
+        {formatDate(post.data.pubDate, post.data.lang)}
+      </time>
+      <span>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+        </svg>
+        {isZh ? `约 ${mins} 分钟阅读` : `${mins} min read`}
+      </span>
+      {post.data.project && (
+        <span class="article-project">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 5h6l2 3h10v12H3z"/>
+          </svg>
+          {post.data.project}
+        </span>
       )}
+      {translation && (
+        <a class="translation-link" href={withBase(`/posts/${translation.id}/`)} hreflang={translation.data.lang}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M2 5h12M8 3v2m3 1c-1 5-3 8-8 11M5 9c1 2 3 5 6 6m1 6 5-12 5 12m-8-4h6"/>
+          </svg>
+          {isZh ? 'English' : '中文'}
+        </a>
+      )}
+    </div>
+  </header>
 
+  <div class:list={['article-shell', { 'without-outline': !hasOutline }]}>
+    {hasOutline && (
+      <aside class="toc-aside">
+        <details class="outline" open>
+          <summary>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 6h1m4 0h13M3 12h1m4 0h13M3 18h1m4 0h9"/>
+            </svg>
+            {chapters.length > 0 ? (isZh ? '本文目录' : 'On this page') : (isZh ? '相关资料' : 'Resources')}
+          </summary>
+          {chapters.length > 0 && (
+            <nav aria-label={isZh ? '文章章节' : 'Article sections'}>
+              <ul class="toc-list">
+                {chapters.map(({heading, children}) => (
+                  <li class="chapter">
+                    <a class="toc-link" href={`#${heading.slug}`} data-toc={heading.slug}>{heading.text}</a>
+                    {children.length > 0 && (
+                      <details class="subsections">
+                        <summary aria-label={isZh ? `${heading.text}的子目录` : `Subsections of ${heading.text}`}></summary>
+                        <ul>
+                          {children.map((child) => (
+                            <li>
+                              <a class="toc-link" href={`#${child.slug}`} data-toc={child.slug}>{child.text}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
+          {post.data.crossPosts.length > 0 && (
+            <div class="resources">
+              {chapters.length > 0 && (
+                <h2>
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 15l6-6M7 11l-2 2a4.25 4.25 0 0 0 6 6l3-3M10 8l3-3a4.25 4.25 0 0 1 6 6l-2 2"/>
+                  </svg>
+                  {isZh ? '相关资料' : 'Related links'}
+                </h2>
+              )}
+              {post.data.crossPosts.map((cp) => (
+                <a class="crosspost-link" href={cp.url} target="_blank" rel="noopener noreferrer">
+                  {cp.label}
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 18 18 6M7 6h11v11"/>
+                  </svg>
+                </a>
+              ))}
+            </div>
+          )}
+        </details>
+      </aside>
+    )}
+
+    <article aria-label={post.data.title}>
       <div class="prose" data-lang={post.data.lang} id="article-prose">
         <Content />
       </div>
+      <div class="post-foot">
+        {post.data.tags.map((tag) => <span>#{tag}</span>)}
+      </div>
+      <a class="back-link" href={withBase('/')}>← {isZh ? '返回全部文章' : 'Back to all articles'}</a>
 
       {(newerPost || olderPost) && (
         <nav class:list={['post-nav', { single: !(newerPost && olderPost) }]} aria-label="Adjacent articles">
@@ -159,7 +199,7 @@ const jsonLd = {
         <section class="more-posts" aria-label={isZh ? '更多文章' : 'More articles'}>
           <div class="more-posts-head">
             <h2 class="section-title">
-              {isZh ? `更多文章 (${otherPosts.length})` : `More Articles (${otherPosts.length})`}
+              {isZh ? `更多文章 (${otherPosts.length})` : `More articles (${otherPosts.length})`}
             </h2>
             <div class="filter-pills" role="group" aria-label="Filter more articles by language">
               <button class="pill-btn" type="button" data-more-filter="all" aria-pressed="true">
@@ -218,21 +258,6 @@ const jsonLd = {
         </section>
       )}
     </article>
-
-    {toc.length > 0 && (
-      <aside class="toc-aside" aria-label="Table of contents">
-        <p class="toc-title">{isZh ? '目录' : 'On this page'}</p>
-        <ul class="toc-list">
-          {toc.map((h) => (
-            <li>
-              <a class:list={['toc-link', `depth-${h.depth}`]} href={`#${h.slug}`} data-toc={h.slug}>
-                {h.text}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </aside>
-    )}
   </div>
 
   <script
@@ -252,6 +277,14 @@ const jsonLd = {
           wrap.className = 'table-scroll';
           table.parentNode?.insertBefore(wrap, table);
           wrap.appendChild(table);
+          const showEdges = () => {
+            const limit = wrap.scrollWidth - wrap.clientWidth;
+            wrap.tabIndex = limit > 1 ? 0 : -1;
+            wrap.classList.toggle('has-left', wrap.scrollLeft > 1);
+            wrap.classList.toggle('has-right', wrap.scrollLeft < limit - 1);
+          };
+          wrap.addEventListener('scroll', showEdges, { passive: true });
+          new ResizeObserver(showEdges).observe(wrap);
         });
 
         // Inject copy buttons on code blocks
@@ -261,22 +294,29 @@ const jsonLd = {
           pre.parentNode?.insertBefore(wrap, pre);
           wrap.appendChild(pre);
 
+          const toolbar = document.createElement('div');
+          toolbar.className = 'code-toolbar';
+          const language = document.createElement('span');
+          language.textContent = pre.dataset.language || 'code';
+          toolbar.appendChild(language);
+          wrap.prepend(toolbar);
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'copy-code-btn';
+          btn.setAttribute('aria-live', 'polite');
           btn.textContent = isZh ? '复制' : 'Copy';
           btn.addEventListener('click', async () => {
             try {
               await navigator.clipboard.writeText(pre.innerText);
               btn.textContent = isZh ? '已复制' : 'Copied';
-              setTimeout(() => {
-                btn.textContent = isZh ? '复制' : 'Copy';
-              }, 1600);
             } catch {
-              btn.textContent = isZh ? '失败' : 'Failed';
+              btn.textContent = isZh ? '复制失败' : 'Copy failed';
             }
+            setTimeout(() => {
+              btn.textContent = isZh ? '复制' : 'Copy';
+            }, 1600);
           });
-          wrap.appendChild(btn);
+          toolbar.appendChild(btn);
         });
       }
 
@@ -293,24 +333,54 @@ const jsonLd = {
         });
       });
 
-      // Scroll-spy for desktop TOC
-      const tocLinks = Array.from(document.querySelectorAll('.toc-aside a[data-toc]'));
-      if (tocLinks.length > 0 && 'IntersectionObserver' in window) {
-        const headingEls = tocLinks
-          .map((a) => document.getElementById(a.dataset.toc || ''))
-          .filter(Boolean);
-        const observer = new IntersectionObserver(
-          (entries) => {
-            const visible = entries.find((e) => e.isIntersecting);
-            if (!visible) return;
-            tocLinks.forEach((a) =>
-              a.classList.toggle('active', a.dataset.toc === visible.target.id)
-            );
-          },
-          { rootMargin: '-84px 0px -70% 0px', threshold: 0 }
-        );
-        headingEls.forEach((el) => observer.observe(el));
+      // A single outline serves both layouts. Let the viewport change reset its open state.
+      const outline = document.querySelector('.outline');
+      const desktop = window.matchMedia('(min-width: 1024px)');
+      if (outline) {
+        const adapt = () => { outline.open = desktop.matches; };
+        adapt();
+        desktop.addEventListener('change', adapt);
+        outline.addEventListener('click', (event) => {
+          if (!desktop.matches && event.target.closest('a[data-toc]')) outline.open = false;
+        });
       }
+
+      // Reading progress ends with the article, before the archive and comments.
+      const bar = document.querySelector('.reading-progress');
+      const sections = Array.from(document.querySelectorAll('a[data-toc]'), (link) => ({
+        link, heading: document.getElementById(link.dataset.toc)
+      })).filter(({heading}) => heading);
+      let current;
+      let pending = false;
+      function trackReading() {
+        pending = false;
+        const end = prose.getBoundingClientRect().bottom + window.scrollY - window.innerHeight;
+        const progress = Math.min(1, window.scrollY / Math.max(end, 1));
+        bar.style.transform = `scaleX(${Math.max(0, progress)})`;
+        if (!sections.length) return;
+        const position = Math.max(110, window.innerHeight * .18);
+        let active = sections[0];
+        for (const section of sections) {
+          if (section.heading.getBoundingClientRect().top > position) break;
+          active = section;
+        }
+        const closed = active.link.closest('.subsections:not([open])');
+        const visible = closed ? closed.previousElementSibling : active.link;
+        if (current === visible) return;
+        current?.removeAttribute('aria-current');
+        current = visible;
+        current.setAttribute('aria-current', 'location');
+      }
+      const update = () => {
+        if (!pending) requestAnimationFrame(trackReading);
+        pending = true;
+      };
+      outline?.addEventListener('toggle', update, true);
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      window.addEventListener('load', update);
+      new ResizeObserver(update).observe(prose);
+      trackReading();
 
       // Mount Giscus with current light/dark theme
       const mount = document.getElementById('giscus-mount');
