@@ -15,6 +15,7 @@ import {
   stripDetailsBlocks,
   stripFencedCode,
   stripFencedCodeAndDetails,
+  stripHtmlComments,
 } from "./check-voice.mjs";
 
 const SCRIPT_PATH = fileURLToPath(new URL("./check-voice.mjs", import.meta.url));
@@ -472,6 +473,444 @@ test("G-P2-1: CLI passes a clean post with --strict and fails H1_IN_BODY without
     assert.equal(rFail.status, 1);
     assert.match(rFail.stdout, /\[ERROR\] H1_IN_BODY/);
   } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+// ---------------------------------------------------------------------------
+// V-P1-1: H1_IN_BODY false positives (bare #, HTML comments) & 1-3 space H1
+// ---------------------------------------------------------------------------
+
+test("V-P1-1: bare `#` followed by newline and `# TODO` inside HTML comments do not trigger H1_IN_BODY", () => {
+  const md = [
+    "---",
+    'title: "H1 Edge Cases"',
+    'description: "Clean summary."',
+    "lang: en",
+    "---",
+    "",
+    "## Section",
+    "",
+    "#",
+    "Next paragraph right after a bare hash.",
+    "",
+    "#   ",
+    "Next paragraph after hash with trailing spaces.",
+    "",
+    "<!--",
+    "# TODO: draft heading inside HTML comment",
+    "-->",
+    "",
+    "<!-- single-line comment --> # Not an H1 on the same line",
+    "",
+    "Normal closing paragraph.",
+  ].join("\n");
+
+  const issues = checkContent(md, { filePath: "h1-safe-en.md" });
+  assert.deepEqual(issues, []);
+});
+
+test("V-P1-1: 1-3 space indented CommonMark ATX H1 is flagged, while comment-only inline code does not hide real H1", () => {
+  for (const indent of [" ", "  ", "   "]) {
+    const md = [
+      "---",
+      'title: "Indented H1"',
+      'description: "Short."',
+      "lang: en",
+      "---",
+      "",
+      `${indent}# Valid CommonMark H1`,
+    ].join("\n");
+    const issues = checkContent(md, { filePath: "indented-h1-en.md" });
+    assert.ok(
+      issues.some((i) => i.rule === "H1_IN_BODY" && i.level === "ERROR"),
+      `Expected ${indent.length}-space indented H1 to trigger H1_IN_BODY`,
+    );
+  }
+
+  const mdCodeComment = [
+    "---",
+    'title: "Inline Comment Mention"',
+    'description: "Short."',
+    "lang: en",
+    "---",
+    "",
+    "Never leave `<!--` unclosed.",
+    "",
+    "  # Real H1 After Inline Code Mention",
+    "",
+    "Close with `-->`.",
+  ].join("\n");
+  const issuesCodeComment = checkContent(mdCodeComment, { filePath: "code-comment-en.md" });
+  assert.ok(issuesCodeComment.some((i) => i.rule === "H1_IN_BODY" && i.level === "ERROR"));
+
+  // Adversarial unclosed `<!--` sequence must stay linear time and not swallow real H1
+  const adversarial = "<!--".repeat(20000) + "\n# Real H1 At Tail";
+  const t0 = performance.now();
+  const stripped = stripHtmlComments(adversarial);
+  const elapsedMs = performance.now() - t0;
+  assert.match(stripped, /^# Real H1 At Tail$/m);
+  assert.ok(elapsedMs < 200, `Expected linear HTML comment scan (<200ms), got ${elapsedMs.toFixed(1)}ms`);
+});
+
+// ---------------------------------------------------------------------------
+// V-P1-2: Blockquote fences, list-indented fences, and 4-space indented code
+// ---------------------------------------------------------------------------
+
+test("V-P1-2: strips blockquote-prefixed fences (single and nested) while preserving exact line count", () => {
+  const input = [
+    "---",
+    'title: "Blockquote Fences"',
+    'description: "Clean summary."',
+    "lang: en",
+    "---",
+    "",
+    "## Quoted Example",
+    "",
+    "> ```python",
+    "> # comment inside quoted fence",
+    "> print('arithmetic drift')",
+    "> <details>",
+    "> ```",
+    "",
+    "> > ~~~bash",
+    "> > # nested quote fence",
+    "> > echo ok",
+    "> > ~~~",
+    "",
+    "Real body prose with arithmetic drift.",
+    "",
+    "<details>",
+    "<summary>Appendix</summary>",
+    "arithmetic drift inside appendix",
+    "</details>",
+  ].join("\n");
+
+  const stripped = stripFencedCode(input);
+  assert.equal(stripped.split("\n").length, input.split("\n").length);
+  assert.doesNotMatch(stripped, /comment inside quoted fence/);
+  assert.doesNotMatch(stripped, /nested quote fence/);
+
+  const issues = checkContent(input, { filePath: "bq-fence-en.md" });
+  assert.equal(issues.filter((i) => i.rule === "H1_IN_BODY").length, 0);
+  const cliches = issues.filter((i) => i.rule === "AI_OR_LEDGER_CLICHE");
+  assert.equal(cliches.length, 1);
+  assert.match(cliches[0].msg, /arithmetic drift.*1 处/);
+});
+
+test("V-P1-2: unclosed blockquote fence automatically ends when blockquote ends", () => {
+  const md = [
+    "---",
+    'title: "Unclosed Quote Fence"',
+    'description: "Clean."',
+    "lang: en",
+    "---",
+    "",
+    "> ```bash",
+    "> # inside quote fence",
+    "",
+    "# Real H1 Outside Blockquote",
+  ].join("\n");
+
+  const issues = checkContent(md, { filePath: "bq-unclosed-en.md" });
+  assert.ok(issues.some((i) => i.rule === "H1_IN_BODY" && i.level === "ERROR"));
+});
+
+test("V-P1-2: strips list-indented fences (4+ spaces under bullet, ordered, and nested lists) preserving line count", () => {
+  const input = [
+    "---",
+    'title: "List Fences"',
+    'description: "Clean summary."',
+    "lang: en",
+    "---",
+    "",
+    "## Steps",
+    "",
+    "- Step 1: run bash",
+    "",
+    "    ```bash",
+    "    # bash comment inside 4-space list fence",
+    "    <details>",
+    "    echo arithmetic drift",
+    "    ```",
+    "",
+    "10. Step 10: nested list item",
+    "    - Sub-step",
+    "      ~~~python",
+    "      # comment inside 6-space nested list fence",
+    "      print('ok')",
+    "      ~~~",
+    "",
+    "Visible prose with arithmetic drift.",
+    "",
+    "<details>",
+    "<summary>Real details</summary>",
+    "Hidden arithmetic drift",
+    "</details>",
+  ].join("\n");
+
+  const stripped = stripFencedCode(input);
+  assert.equal(stripped.split("\n").length, input.split("\n").length);
+  assert.doesNotMatch(stripped, /bash comment inside 4-space list fence/);
+  assert.doesNotMatch(stripped, /comment inside 6-space nested list fence/);
+
+  const issues = checkContent(input, { filePath: "list-fence-en.md" });
+  assert.equal(issues.filter((i) => i.rule === "H1_IN_BODY").length, 0);
+  const cliches = issues.filter((i) => i.rule === "AI_OR_LEDGER_CLICHE");
+  assert.equal(cliches.length, 1);
+  assert.match(cliches[0].msg, /arithmetic drift.*1 处/);
+});
+
+test("V-P1-2: 4-space indented code block containing <details> does not pair with later </details> and swallow body", () => {
+  const md = [
+    "---",
+    'title: "Indented Code Details"',
+    'description: "Clean summary."',
+    "lang: en",
+    "---",
+    "",
+    "## Syntax Example",
+    "",
+    "Use a collapsible block like this:",
+    "",
+    "    <details>",
+    "    <summary>Indented code block example</summary>",
+    "    # indented code comment",
+    "",
+    "This middle paragraph mentions arithmetic drift and must NOT be swallowed.",
+    "",
+    "<details>",
+    "<summary>Real Appendix</summary>",
+    "arithmetic drift inside real details should be ignored",
+    "</details>",
+  ].join("\n");
+
+  const stripped = stripFencedCode(md);
+  assert.equal(stripped.split("\n").length, md.split("\n").length);
+  assert.doesNotMatch(stripped, /Indented code block example/);
+
+  const issues = checkContent(md, { filePath: "indented-details-en.md" });
+  assert.equal(issues.filter((i) => i.rule === "H1_IN_BODY").length, 0);
+  const cliches = issues.filter((i) => i.rule === "AI_OR_LEDGER_CLICHE");
+  assert.equal(cliches.length, 1);
+  assert.match(cliches[0].msg, /arithmetic drift.*1 处/);
+});
+
+test("V-P1-2: 4-space continuation line inside a paragraph or list item is NOT stripped as indented code", () => {
+  const md = [
+    "---",
+    'title: "Paragraph Continuation"',
+    'description: "Clean."',
+    "lang: en",
+    "---",
+    "",
+    "## Body",
+    "",
+    "A paragraph line",
+    "    continued with 4 spaces and arithmetic drift.",
+    "",
+    "10. List item ten.",
+    "",
+    "    Second paragraph inside list item ten with duplicate collisions.",
+  ].join("\n");
+
+  const issues = checkContent(md, { filePath: "para-cont-en.md" });
+  const cliches = issues.filter((i) => i.rule === "AI_OR_LEDGER_CLICHE");
+  assert.equal(cliches.length, 2);
+});
+
+// ---------------------------------------------------------------------------
+// V-P2-1: `-en.mdx` fallback & BCP-47 primary subtag normalization
+// ---------------------------------------------------------------------------
+
+test("V-P2-1: detects `-en.mdx` (case-insensitive) and normalizes en-US / zh-CN / en_GB primary subtags", () => {
+  const enMdx = [
+    "---",
+    'title: "Short English Title"',
+    'description: "Short English description."',
+    "---",
+    "",
+    "## Body",
+    "This text has arithmetic drift and mentions 闭环 twice: 闭环 闭环.",
+  ].join("\n");
+
+  const issuesMdx = checkContent(enMdx, { filePath: "demo-en.mdx" });
+  assert.ok(issuesMdx.some((i) => i.rule === "AI_OR_LEDGER_CLICHE" && /arithmetic drift/.test(i.msg)));
+  assert.equal(issuesMdx.find((i) => i.rule === "OVERUSED_BUZZWORD"), undefined);
+
+  const enUs = [
+    "---",
+    'title: "' + "A".repeat(115) + '"',
+    'description: "Short."',
+    "lang: en-US",
+    "---",
+    "",
+    "## Body",
+    "Contains arithmetic drift.",
+  ].join("\n");
+  const issuesEnUs = checkContent(enUs, { filePath: "post.md" });
+  assert.ok(issuesEnUs.some((i) => i.rule === "TITLE_TOO_LONG" && /English title/.test(i.msg)));
+  assert.ok(issuesEnUs.some((i) => i.rule === "AI_OR_LEDGER_CLICHE" && /arithmetic drift/.test(i.msg)));
+
+  const zhCn = [
+    "---",
+    'title: "这是一段超过四十八个汉字长度的测试中文标题用于验证归一化之后的中文标题字数检查是否真正生效且不被跳过"',
+    'description: "简短摘要。"',
+    "lang: zh-CN",
+    "---",
+    "",
+    "## 正文",
+    "正文里出现了全景账本，而且反复说了两次闭环和闭环。",
+  ].join("\n");
+  const issuesZhCn = checkContent(zhCn, { filePath: "post-en.md" });
+  assert.ok(issuesZhCn.some((i) => i.rule === "TITLE_TOO_LONG" && /中文标题偏长/.test(i.msg)));
+  assert.ok(issuesZhCn.some((i) => i.rule === "AI_OR_LEDGER_CLICHE" && /全景账本/.test(i.msg)));
+  assert.ok(issuesZhCn.some((i) => i.rule === "OVERUSED_BUZZWORD"));
+
+  const enGb = [
+    "---",
+    'title: "UK Post"',
+    'description: "Short."',
+    "lang: en_GB",
+    "---",
+    "",
+    "## Body",
+    "Has empirical FP calibration.",
+  ].join("\n");
+  const issuesEnGb = checkContent(enGb, { filePath: "uk.md" });
+  assert.ok(issuesEnGb.some((i) => i.rule === "AI_OR_LEDGER_CLICHE" && /empirical FP calibration/.test(i.msg)));
+});
+
+// ---------------------------------------------------------------------------
+// V-P2-2: WIDE_LEDGER_TABLE (escaped \|, code-span |, pipeless GFM),
+//         YAML 1.2 double-quoted `\` continuation, and CLI union + ENOENT/EACCES
+// ---------------------------------------------------------------------------
+
+test("V-P2-2: WIDE_LEDGER_TABLE ignores escaped \\| and inline code-span pipes, and catches pipeless GFM tables", () => {
+  const safe5ColWithPipes = [
+    "---",
+    'title: "Table Escapes"',
+    'description: "Clean."',
+    "lang: en",
+    "---",
+    "",
+    "## Summary Table",
+    "",
+    "| Cmd `a | b | c` | Flags \\| Alt | Mode `x | y` | Result \\| Notes | Status |",
+    "| --- | --- | --- | --- | --- |",
+    "| `foo | bar` | `a \\| b` | fast | ok | pass |",
+  ].join("\n");
+  assert.deepEqual(checkContent(safe5ColWithPipes, { filePath: "table-safe-en.md" }), []);
+
+  const widePipeless = [
+    "---",
+    'title: "Pipeless Wide Table"',
+    'description: "Clean."',
+    "lang: en",
+    "---",
+    "",
+    "## Matrix",
+    "",
+    "Col1 | Col2 \\| Alt | `a | b` | Col4 | Col5 | Col6 | Col7",
+    "---|:---|---:|:---:|---|---|---",
+    "1 | 2 | 3 | 4 | 5 | 6 | 7",
+  ].join("\n");
+  const wideIssues = checkContent(widePipeless, { filePath: "table-wide-en.md" });
+  const wide = wideIssues.find((i) => i.rule === "WIDE_LEDGER_TABLE");
+  assert.ok(wide, "Expected pipeless 7-column GFM table to trigger WIDE_LEDGER_TABLE");
+  assert.match(wide.msg, /7 列超宽表格/);
+
+  // Non-table Setext heading with pipes in title should NOT trigger WIDE_LEDGER_TABLE
+  const setextNotTable = [
+    "---",
+    'title: "Setext Heading"',
+    'description: "Clean."',
+    "lang: en",
+    "---",
+    "",
+    "A | B | C | D | E | F | G",
+    "---",
+  ].join("\n");
+  assert.deepEqual(checkContent(setextNotTable, { filePath: "setext-en.md" }), []);
+});
+
+test("V-P2-2: YAML 1.2 double-quoted trailing backslash line continuation preserves exact spacing", () => {
+  const raw = [
+    "---",
+    'title: "Hello \\',
+    '  World"',
+    'joined: "NoSpace\\',
+    '  Join"',
+    'literal_bs: "Path C:\\\\',
+    '  next"',
+    'literal_and_cont: "Path C:\\\\\\',
+    '  next"',
+    'multi: "One \\',
+    '  Two \\',
+    '  Three"',
+    "---",
+    "Body",
+  ].join("\n");
+
+  const { meta } = parseFrontmatter(raw);
+  assert.equal(meta.title, "Hello World");
+  assert.equal(meta.joined, "NoSpaceJoin");
+  assert.equal(meta.literal_bs, "Path C:\\ next");
+  assert.equal(meta.literal_and_cont, "Path C:\\next");
+  assert.equal(meta.multi, "One Two Three");
+});
+
+test("V-P2-2: CLI --all combined with explicit paths checks deduplicated union without dropping explicit files", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "check-voice-union-"));
+  try {
+    const extraBad = path.join(tmpDir, "extra-bad-en.md");
+    fs.writeFileSync(
+      extraBad,
+      ["---", 'title: "Extra Bad"', 'description: "Short."', "lang: en", "---", "", "# Bad H1 In Extra File"].join("\n"),
+      "utf8",
+    );
+
+    const existingPost = path.join(DEFAULT_POSTS_DIR, "xerj-chinese-rag-benchmark-zh.md");
+    const allCount = fs
+      .readdirSync(DEFAULT_POSTS_DIR)
+      .filter((f) => f.endsWith(".md") || f.endsWith(".mdx")).length;
+
+    const res = runCli(["--all", existingPost, extraBad], { cwd: os.tmpdir() });
+    assert.equal(res.status, 1);
+    assert.match(res.stdout, /extra-bad-en\.md/);
+    assert.match(res.stdout, /\[ERROR\] H1_IN_BODY/);
+    // Deduplicated union count = all posts + 1 extra (existingPost not counted twice)
+    assert.match(res.stdout, new RegExp(`Voice check complete: ${allCount + 1} file\\(s\\)`));
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("V-P2-2: CLI exits with code 2 and clean stderr (no raw stack trace) on ENOENT and EACCES", () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "check-voice-ioerr-"));
+  const unreadable = path.join(tmpDir, "unreadable-en.md");
+  try {
+    const missing = path.join(tmpDir, "does-not-exist.md");
+    const rMissing = runCli([missing]);
+    assert.equal(rMissing.status, 2);
+    assert.match(rMissing.stderr, /Error: File not found:/);
+    assert.doesNotMatch(rMissing.stderr, /at Object\.readFileSync|node:fs|Error: ENOENT/);
+
+    fs.writeFileSync(unreadable, "---\ntitle: x\n---\nbody\n", "utf8");
+    fs.chmodSync(unreadable, 0o000);
+    // Only assert EACCES when running as non-root (root bypasses chmod 000)
+    if (typeof process.getuid === "function" && process.getuid() !== 0) {
+      const rPerm = runCli([unreadable]);
+      assert.equal(rPerm.status, 2);
+      assert.match(rPerm.stderr, /Error: Permission denied reading file:/);
+      assert.doesNotMatch(rPerm.stderr, /at Object\.readFileSync|node:fs|Error: EACCES/);
+    }
+  } finally {
+    try {
+      fs.chmodSync(unreadable, 0o600);
+    } catch {
+      // ignore if file wasn't created
+    }
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });

@@ -56,13 +56,35 @@ const FRONTMATTER_RE = /^\uFEFF?---[ \t]*\r?\n(?:([\s\S]*?)\r?\n)?---[ \t]*(?:\r
 const TOP_LEVEL_KV_RE = /^([A-Za-z0-9_-]+):(?:[ \t]+(.*)|[ \t]*)$/;
 const BLOCK_SCALAR_HEADER_RE = /^([>|])(?:([+-])([1-9])?|([1-9])([+-])?)?(?:[ \t]+#.*|[ \t]*)$/;
 
-const OPEN_BACKTICK_FENCE_RE = /^ {0,3}(`{3,})([^`]*)$/;
-const OPEN_TILDE_FENCE_RE = /^ {0,3}(~{3,})(.*)$/;
-const CLOSE_FENCE_RE = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+const OPEN_BACKTICK_FENCE_BODY_RE = /^(`{3,})([^`]*)$/;
+const OPEN_TILDE_FENCE_BODY_RE = /^(~{3,})(.*)$/;
+const CLOSE_FENCE_BODY_RE = /^(`{3,}|~{3,})[ \t]*$/;
+const ATX_HEADING_BODY_RE = /^#{1,6}(?:[ \t]|$)/;
+const THEMATIC_BREAK_BODY_RE = /^([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const SETEXT_UNDERLINE_BODY_RE = /^(?:=+|-+)[ \t]*$/;
 
 const ASCII_PUNCT_RE = /^[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]$/;
 const OPEN_DETAILS_RE = /<details(?:\s(?:"[^"]*"|'[^']*'|[^>"'])*)?>/iy;
 const CLOSE_DETAILS_RE = /<\/details\s*>/iy;
+
+function hasOddTrailingBackslashes(str) {
+  let count = 0;
+  for (let k = str.length - 1; k >= 0 && str[k] === "\\"; k--) {
+    count++;
+  }
+  return count % 2 === 1;
+}
+
+function trimUnescapedTrailingSpaces(str) {
+  let end = str.length;
+  while (end > 0 && (str[end - 1] === " " || str[end - 1] === "\t")) {
+    end--;
+  }
+  if (end < str.length && hasOddTrailingBackslashes(str.slice(0, end))) {
+    return str.slice(0, end + 1);
+  }
+  return str.slice(0, end);
+}
 
 function stripInlineYamlComment(val) {
   const trimmed = val.trimStart();
@@ -137,17 +159,44 @@ function parseQuotedWithContinuation(firstVal, lines, startIdx, quoteChar) {
   const direct = parser(firstVal);
   if (direct !== null) return { value: direct, nextIdx: startIdx };
 
-  let combined = firstVal;
+  let combined;
+  let prevLineEscaped = false;
+  if (quoteChar === '"' && hasOddTrailingBackslashes(firstVal)) {
+    combined = firstVal.slice(0, -1);
+    prevLineEscaped = true;
+  } else {
+    combined = quoteChar === '"' ? trimUnescapedTrailingSpaces(firstVal) : firstVal.trimEnd();
+  }
+
+  let blankLines = 0;
   for (let j = startIdx; j < lines.length; j++) {
     const ln = lines[j];
     if (ln.trim() === "") {
-      combined += "\n";
+      blankLines++;
       continue;
     }
     if (!/^[ \t]/.test(ln)) break;
-    combined += (combined.endsWith("\n") ? "" : " ") + ln.trim();
-    const parsed = parser(combined);
+
+    const trimmedLn = ln.trimStart();
+    if (blankLines > 0) {
+      combined += "\n".repeat(blankLines);
+      blankLines = 0;
+      prevLineEscaped = false;
+    } else if (prevLineEscaped) {
+      prevLineEscaped = false;
+    } else {
+      combined += " ";
+    }
+
+    const parsed = parser(combined + trimmedLn);
     if (parsed !== null) return { value: parsed, nextIdx: j + 1 };
+
+    if (quoteChar === '"' && hasOddTrailingBackslashes(trimmedLn)) {
+      combined += trimmedLn.slice(0, -1);
+      prevLineEscaped = true;
+    } else {
+      combined += quoteChar === '"' ? trimUnescapedTrailingSpaces(trimmedLn) : trimmedLn.trimEnd();
+    }
   }
   return null;
 }
@@ -257,7 +306,8 @@ export function parseFrontmatter(raw) {
     }
 
     const key = kv[1];
-    const rawVal = (kv[2] ?? "").trim();
+    const rawValStartTrimmed = (kv[2] ?? "").trimStart();
+    const rawVal = rawValStartTrimmed.trimEnd();
     i++;
 
     const blockHeader = rawVal.match(BLOCK_SCALAR_HEADER_RE);
@@ -284,8 +334,8 @@ export function parseFrontmatter(raw) {
       continue;
     }
 
-    if (rawVal.startsWith('"') || rawVal.startsWith("'")) {
-      const quoted = parseQuotedWithContinuation(rawVal, lines, i, rawVal[0]);
+    if (rawValStartTrimmed.startsWith('"') || rawValStartTrimmed.startsWith("'")) {
+      const quoted = parseQuotedWithContinuation(rawValStartTrimmed, lines, i, rawValStartTrimmed[0]);
       if (quoted !== null) {
         meta[key] = quoted.value;
         i = quoted.nextIdx;
@@ -338,45 +388,411 @@ export function parseFrontmatter(raw) {
   return { meta, body };
 }
 
+function parseBlockquotePrefix(line, maxDepth = Infinity) {
+  let cur = line;
+  let idx = 0;
+  let col = 0;
+  let depth = 0;
+
+  while (depth < maxDepth && idx < cur.length) {
+    let scanIdx = idx;
+    let scanCol = col;
+    let spaces = 0;
+    while (scanIdx < cur.length && spaces < 4) {
+      const ch = cur[scanIdx];
+      if (ch === " ") {
+        spaces++;
+        scanCol++;
+        scanIdx++;
+      } else if (ch === "\t") {
+        const tabWidth = 4 - (scanCol % 4);
+        spaces += tabWidth;
+        scanCol += tabWidth;
+        scanIdx++;
+      } else {
+        break;
+      }
+    }
+    if (spaces <= 3 && scanIdx < cur.length && cur[scanIdx] === ">") {
+      depth++;
+      idx = scanIdx + 1;
+      col = scanCol + 1;
+      if (idx < cur.length && cur[idx] === " ") {
+        idx++;
+        col++;
+      } else if (idx < cur.length && cur[idx] === "\t") {
+        const tabWidth = 4 - (col % 4);
+        idx++;
+        col += tabWidth;
+        if (tabWidth > 1) {
+          cur = " ".repeat(tabWidth - 1) + cur.slice(idx);
+          idx = 0;
+        }
+      }
+      continue;
+    }
+    break;
+  }
+
+  return { depth, rest: cur.slice(idx) };
+}
+
+function expandLeadingIndent(str) {
+  let idx = 0;
+  let col = 0;
+  while (idx < str.length) {
+    if (str[idx] === " ") {
+      col++;
+      idx++;
+    } else if (str[idx] === "\t") {
+      col += 4 - (col % 4);
+      idx++;
+    } else {
+      break;
+    }
+  }
+  return { indent: col, rest: str.slice(idx) };
+}
+
+function matchOpeningFence(trimmed) {
+  const bt = trimmed.match(OPEN_BACKTICK_FENCE_BODY_RE);
+  if (bt) return { char: "`", len: bt[1].length };
+  const tilde = trimmed.match(OPEN_TILDE_FENCE_BODY_RE);
+  if (tilde) return { char: "~", len: tilde[1].length };
+  return null;
+}
+
+function parseListMarker(trimmed, indent) {
+  let markerLen = 0;
+  if (trimmed[0] === "-" || trimmed[0] === "+" || trimmed[0] === "*") {
+    markerLen = 1;
+  } else {
+    const ord = trimmed.match(/^(\d{1,9})[.)]/);
+    if (ord) markerLen = ord[0].length;
+  }
+  if (markerLen === 0) return null;
+
+  let idx = markerLen;
+  let col = indent + markerLen;
+  let wsCols = 0;
+  while (idx < trimmed.length) {
+    if (trimmed[idx] === " ") {
+      wsCols++;
+      col++;
+      idx++;
+    } else if (trimmed[idx] === "\t") {
+      const tabWidth = 4 - (col % 4);
+      wsCols += tabWidth;
+      col += tabWidth;
+      idx++;
+    } else {
+      break;
+    }
+  }
+
+  const itemRest = trimmed.slice(idx);
+  if (wsCols === 0 && itemRest.length > 0) return null;
+
+  if (itemRest.length === 0) {
+    return { contentIndent: indent + markerLen + 1, itemRest: "", isIndentedCode: false };
+  }
+  if (wsCols >= 5) {
+    return { contentIndent: indent + markerLen + 1, itemRest, isIndentedCode: true };
+  }
+  return { contentIndent: indent + markerLen + wsCols, itemRest, isIndentedCode: false };
+}
+
+function buildCodeSpanScanner(text) {
+  let paraEnd = -1;
+  let runsByLen = null;
+  let cursorByLen = null;
+
+  function indexParagraph(from) {
+    runsByLen = new Map();
+    cursorByLen = new Map();
+    let j = from;
+    while (j < text.length) {
+      if (text[j] === "\n") {
+        let k = j + 1;
+        while (k < text.length && (text[k] === " " || text[k] === "\t" || text[k] === "\r")) {
+          k++;
+        }
+        if (k < text.length && text[k] === "\n") {
+          paraEnd = j;
+          return;
+        }
+        j++;
+        continue;
+      }
+      if (text[j] === "`") {
+        const start = j;
+        while (j < text.length && text[j] === "`") j++;
+        const len = j - start;
+        let arr = runsByLen.get(len);
+        if (!arr) {
+          arr = [];
+          runsByLen.set(len, arr);
+          cursorByLen.set(len, 0);
+        }
+        arr.push(start);
+        continue;
+      }
+      j++;
+    }
+    paraEnd = text.length;
+  }
+
+  return function skipCodeSpan(i) {
+    let tickLen = 0;
+    while (i + tickLen < text.length && text[i + tickLen] === "`") {
+      tickLen++;
+    }
+    if (i > paraEnd) {
+      indexParagraph(i);
+    }
+    const arr = runsByLen.get(tickLen);
+    if (!arr) return i + tickLen;
+    let idx = cursorByLen.get(tickLen);
+    while (idx < arr.length && arr[idx] <= i) {
+      idx++;
+    }
+    cursorByLen.set(tickLen, idx);
+    if (idx < arr.length) {
+      const closeStart = arr[idx];
+      cursorByLen.set(tickLen, idx + 1);
+      return closeStart + tickLen;
+    }
+    return i + tickLen;
+  };
+}
+
+export function stripHtmlComments(text) {
+  const skipCodeSpan = buildCodeSpanScanner(text);
+  const parts = [];
+  let lastEmit = 0;
+  let hasClosingComment = true;
+  let i = 0;
+
+  while (i < text.length) {
+    const ch = text[i];
+
+    if (ch === "\\" && i + 1 < text.length && ASCII_PUNCT_RE.test(text[i + 1])) {
+      i += 2;
+      continue;
+    }
+
+    if (ch === "`") {
+      i = skipCodeSpan(i);
+      continue;
+    }
+
+    if (hasClosingComment && ch === "<" && text.startsWith("<!--", i)) {
+      const endComment = text.indexOf("-->", i + 2);
+      if (endComment === -1) {
+        hasClosingComment = false;
+        i++;
+        continue;
+      }
+      const closeEnd = endComment + 3;
+      const commentSlice = text.slice(i, closeEnd);
+      const newlines = (commentSlice.match(/\n/g) || []).length;
+
+      const lineStart = text.lastIndexOf("\n", i - 1) + 1;
+      const onlySpacesBefore = /^[ \t]*$/.test(text.slice(lineStart, i));
+      const nextNl = text.indexOf("\n", closeEnd);
+      const afterOnCloseLine = text.slice(closeEnd, nextNl === -1 ? text.length : nextNl);
+
+      parts.push(text.slice(lastEmit, i));
+      if (newlines > 0) {
+        parts.push("\n".repeat(newlines));
+      }
+      // Prevent `<!-- comment --> # Not H1` from shifting `#` into columns 0-3
+      if ((newlines > 0 || onlySpacesBefore) && /\S/.test(afterOnCloseLine)) {
+        parts.push("    ");
+      }
+      lastEmit = closeEnd;
+      i = closeEnd;
+      continue;
+    }
+
+    i++;
+  }
+
+  if (lastEmit === 0) return text;
+  parts.push(text.slice(lastEmit));
+  return parts.join("");
+}
+
 export function stripFencedCode(md) {
   const lines = md.split(/\r?\n/);
   const out = [];
+
   let fenceChar = null;
   let fenceLen = 0;
+  let fenceBqDepth = 0;
+  let fenceMinIndent = 0;
+
+  let inIndentedCode = false;
+  let indentedBqDepth = 0;
+  let indentedMinIndent = 4;
+
+  let activeBqDepth = 0;
+  let listStack = [];
+  let inParagraph = false;
 
   for (const line of lines) {
-    if (fenceChar === null) {
-      const bt = line.match(OPEN_BACKTICK_FENCE_RE);
-      if (bt) {
-        fenceChar = "`";
-        fenceLen = bt[1].length;
-        out.push("");
-        continue;
+    // 1. Inside an open fenced code block (top-level, blockquote, or list-indented)
+    if (fenceChar !== null) {
+      const bq = parseBlockquotePrefix(line, fenceBqDepth);
+      if (bq.depth === fenceBqDepth) {
+        const { indent, rest: trimmed } = expandLeadingIndent(bq.rest);
+        if (trimmed === "" || indent >= fenceMinIndent) {
+          out.push("");
+          if (trimmed !== "") {
+            const relIndent = indent - fenceMinIndent;
+            if (relIndent <= 3) {
+              const close = trimmed.match(CLOSE_FENCE_BODY_RE);
+              if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) {
+                fenceChar = null;
+                fenceLen = 0;
+                fenceBqDepth = 0;
+                fenceMinIndent = 0;
+                inParagraph = false;
+              }
+            }
+          }
+          continue;
+        }
       }
-      const tilde = line.match(OPEN_TILDE_FENCE_RE);
-      if (tilde) {
-        fenceChar = "~";
-        fenceLen = tilde[1].length;
-        out.push("");
-        continue;
+      // Exited enclosing blockquote or list item -> fence implicitly closes; process line normally
+      fenceChar = null;
+      fenceLen = 0;
+      fenceBqDepth = 0;
+      fenceMinIndent = 0;
+      inParagraph = false;
+    }
+
+    // 2. Inside a 4-space / tab indented code block
+    if (inIndentedCode) {
+      const bq = parseBlockquotePrefix(line, indentedBqDepth);
+      if (bq.depth === indentedBqDepth) {
+        const { indent, rest: trimmed } = expandLeadingIndent(bq.rest);
+        if (trimmed === "" || indent >= indentedMinIndent) {
+          out.push("");
+          continue;
+        }
       }
+      inIndentedCode = false;
+      inParagraph = false;
+    }
+
+    // 3. Normal block state
+    const bq = parseBlockquotePrefix(line);
+    if (bq.depth !== activeBqDepth) {
+      activeBqDepth = bq.depth;
+      listStack = [];
+      inParagraph = false;
+    }
+
+    const { indent, rest: trimmed } = expandLeadingIndent(bq.rest);
+
+    if (trimmed === "") {
+      inParagraph = false;
       out.push(line);
-    } else {
+      continue;
+    }
+
+    while (listStack.length > 0 && indent < listStack[listStack.length - 1]) {
+      listStack.pop();
+    }
+    const baseIndent = listStack.length > 0 ? listStack[listStack.length - 1] : 0;
+    const relIndent = indent - baseIndent;
+
+    // 4-space (or tab) indented code block (CommonMark §4.4: cannot interrupt a paragraph)
+    if (relIndent >= 4 && !inParagraph) {
+      inIndentedCode = true;
+      indentedBqDepth = bq.depth;
+      indentedMinIndent = baseIndent + 4;
       out.push("");
-      const close = line.match(CLOSE_FENCE_RE);
-      if (close && close[1][0] === fenceChar && close[1].length >= fenceLen) {
-        fenceChar = null;
-        fenceLen = 0;
+      continue;
+    }
+
+    // Fenced code block at current container indent (top-level, blockquote, or inside list item)
+    if (relIndent <= 3) {
+      const openFence = matchOpeningFence(trimmed);
+      if (openFence) {
+        fenceChar = openFence.char;
+        fenceLen = openFence.len;
+        fenceBqDepth = bq.depth;
+        fenceMinIndent = baseIndent;
+        inParagraph = false;
+        out.push("");
+        continue;
+      }
+
+      if (THEMATIC_BREAK_BODY_RE.test(trimmed)) {
+        inParagraph = false;
+        out.push(line);
+        continue;
+      }
+
+      if (inParagraph && SETEXT_UNDERLINE_BODY_RE.test(trimmed)) {
+        inParagraph = false;
+        out.push(line);
+        continue;
+      }
+
+      if (ATX_HEADING_BODY_RE.test(trimmed)) {
+        inParagraph = false;
+        out.push(line);
+        continue;
+      }
+
+      const listMarker = parseListMarker(trimmed, indent);
+      if (listMarker) {
+        listStack.push(listMarker.contentIndent);
+        if (listMarker.isIndentedCode) {
+          inIndentedCode = true;
+          indentedBqDepth = bq.depth;
+          indentedMinIndent = listMarker.contentIndent + 4;
+          inParagraph = false;
+          out.push("");
+          continue;
+        }
+        if (listMarker.itemRest.length > 0) {
+          const inlineFence = matchOpeningFence(listMarker.itemRest);
+          if (inlineFence) {
+            fenceChar = inlineFence.char;
+            fenceLen = inlineFence.len;
+            fenceBqDepth = bq.depth;
+            fenceMinIndent = listMarker.contentIndent;
+            inParagraph = false;
+            out.push("");
+            continue;
+          }
+          inParagraph =
+            !ATX_HEADING_BODY_RE.test(listMarker.itemRest) &&
+            !THEMATIC_BREAK_BODY_RE.test(listMarker.itemRest);
+        } else {
+          inParagraph = false;
+        }
+        out.push(line);
+        continue;
       }
     }
+
+    inParagraph = true;
+    out.push(line);
   }
 
   return out.join("\n");
 }
 
 export function stripDetailsBlocks(text) {
+  const skipCodeSpan = buildCodeSpanScanner(text);
   const openStack = [];
   const intervals = [];
+  let hasClosingComment = true;
   let i = 0;
 
   while (i < text.length) {
@@ -390,49 +806,18 @@ export function stripDetailsBlocks(text) {
 
     // Inline code spans (CommonMark §6.1): ignore any <details> / </details> inside
     if (ch === "`") {
-      let tickLen = 0;
-      while (i + tickLen < text.length && text[i + tickLen] === "`") {
-        tickLen++;
-      }
-      let j = i + tickLen;
-      let closedAt = -1;
-      while (j < text.length) {
-        if (text[j] === "\n") {
-          let k = j + 1;
-          while (k < text.length && (text[k] === " " || text[k] === "\t" || text[k] === "\r")) {
-            k++;
-          }
-          if (k < text.length && text[k] === "\n") {
-            break;
-          }
-          j++;
-          continue;
-        }
-        if (text[j] === "`") {
-          let runLen = 0;
-          while (j + runLen < text.length && text[j + runLen] === "`") {
-            runLen++;
-          }
-          if (runLen === tickLen) {
-            closedAt = j + runLen;
-            break;
-          }
-          j += runLen;
-          continue;
-        }
-        j++;
-      }
-      i = closedAt !== -1 ? closedAt : i + tickLen;
+      i = skipCodeSpan(i);
       continue;
     }
 
-    // HTML comments
-    if (ch === "<" && text.startsWith("<!--", i)) {
-      const endComment = text.indexOf("-->", i + 4);
+    // HTML comments (linear fail-fast when no closing `-->` remains)
+    if (hasClosingComment && ch === "<" && text.startsWith("<!--", i)) {
+      const endComment = text.indexOf("-->", i + 2);
       if (endComment !== -1) {
         i = endComment + 3;
         continue;
       }
+      hasClosingComment = false;
     }
 
     // Real <details ...> and </details> HTML tags
@@ -485,6 +870,54 @@ export function stripDetailsBlocks(text) {
   return out;
 }
 
+function splitTableRowCells(line) {
+  const s = line.trim();
+  if (!s.includes("|")) return null;
+
+  const skipCodeSpan = buildCodeSpanScanner(s);
+  const parts = [];
+  let segStart = 0;
+  let pipeCount = 0;
+  let i = 0;
+
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\" && i + 1 < s.length && ASCII_PUNCT_RE.test(s[i + 1])) {
+      i += 2;
+      continue;
+    }
+    if (ch === "`") {
+      i = skipCodeSpan(i);
+      continue;
+    }
+    if (ch === "|") {
+      parts.push(s.slice(segStart, i));
+      pipeCount++;
+      segStart = i + 1;
+      i++;
+      continue;
+    }
+    i++;
+  }
+  parts.push(s.slice(segStart));
+
+  if (pipeCount === 0) return null;
+
+  let start = 0;
+  let end = parts.length;
+  if (parts[0] === "") start++;
+  if (end - start > 0 && parts[end - 1] === "") end--;
+
+  const cells = parts.slice(start, end);
+  return cells.length > 0 ? cells : null;
+}
+
+function isGfmDelimiterRow(line, expectedCols) {
+  const cells = splitTableRowCells(line);
+  if (!cells || cells.length !== expectedCols) return false;
+  return cells.every((c) => /^:?-{1,}:?$/.test(c.trim()));
+}
+
 export function stripFencedCodeAndDetails(md, { keepDetails = false } = {}) {
   const withoutFences = stripFencedCode(md);
   if (keepDetails) return withoutFences;
@@ -501,7 +934,8 @@ export function weightedZhLen(str) {
 
 export function checkContent(raw, { filePath = "" } = {}) {
   const { meta, body } = parseFrontmatter(raw);
-  const lang = (meta.lang || (filePath.endsWith("-en.md") ? "en" : "zh")).trim().toLowerCase();
+  const rawLang = (meta.lang || "").trim() || (/-en\.mdx?$/i.test(filePath) ? "en" : "zh");
+  const lang = rawLang.trim().toLowerCase().split(/[-_]/)[0];
   const title = (meta.title || "").trim();
   const description = (meta.description || "").trim();
   const issues = [];
@@ -542,11 +976,11 @@ export function checkContent(raw, { filePath = "" } = {}) {
     });
   }
 
-  const proseOutsideDetails = stripFencedCodeAndDetails(body, { keepDetails: false });
-  const proseAll = stripFencedCodeAndDetails(body, { keepDetails: true });
+  const proseOutsideDetails = stripHtmlComments(stripFencedCodeAndDetails(body, { keepDetails: false }));
+  const proseAll = stripHtmlComments(stripFencedCodeAndDetails(body, { keepDetails: true }));
 
-  // 3. H1 in body
-  if (/^#\s+\S/m.test(proseAll)) {
+  // 3. H1 in body (CommonMark ATX H1: 0-3 leading spaces, `#`, horizontal space/tab, non-space)
+  if (/^ {0,3}#[ \t]+\S/m.test(proseAll)) {
     issues.push({
       level: "ERROR",
       rule: "H1_IN_BODY",
@@ -555,7 +989,7 @@ export function checkContent(raw, { filePath = "" } = {}) {
   }
 
   // 4. Banned AI / internal audit ledger clichés
-  const banned = lang === "en" ? EN_BANNED_PHRASES : ZH_BANNED_PHRASES;
+  const banned = lang === "en" ? EN_BANNED_PHRASES : lang === "zh" ? ZH_BANNED_PHRASES : [];
   const fullCheckText = `${title}\n${description}\n${proseOutsideDetails}`;
   for (const item of banned) {
     const matches = fullCheckText.match(item.re);
@@ -581,10 +1015,11 @@ export function checkContent(raw, { filePath = "" } = {}) {
 
   // 6. Oversized wide tables in main body (outside <details>)
   const lines = proseOutsideDetails.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const ln = lines[i].trim();
-    if (ln.startsWith("|") && ln.endsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
-      const cols = ln.split("|").filter((c) => c.trim().length > 0).length;
+  for (let i = 0; i < lines.length - 1; i++) {
+    const headerCells = splitTableRowCells(lines[i]);
+    if (!headerCells) continue;
+    if (isGfmDelimiterRow(lines[i + 1], headerCells.length)) {
+      const cols = headerCells.length;
       if (cols >= 7) {
         issues.push({
           level: "WARN",
@@ -592,6 +1027,7 @@ export function checkContent(raw, { filePath = "" } = {}) {
           msg: `正文主干存在 ${cols} 列超宽表格（第 ${i + 1} 行附近）→ 博客建议压缩到 ≤ 5 列，全量数据表放 <details> 或 GitHub 报告`,
         });
       }
+      i++;
     }
   }
 
@@ -657,6 +1093,15 @@ export function parseCliArgs(argv) {
 
 const USAGE = "Usage: node scripts/check-voice.mjs [--strict] [--all] [file ...]";
 
+function formatFsError(file, err) {
+  const code = err && typeof err === "object" && "code" in err ? err.code : null;
+  if (code === "ENOENT") return `Error: File not found: ${file}`;
+  if (code === "EACCES" || code === "EPERM") return `Error: Permission denied reading file: ${file}`;
+  if (code === "EISDIR") return `Error: Expected a file but got a directory: ${file}`;
+  const detail = err instanceof Error ? err.message : String(err);
+  return `Error: Unable to read '${file}': ${detail}`;
+}
+
 export function main(argv = process.argv.slice(2)) {
   const { strict, all, help, targets, unknownFlag } = parseCliArgs(argv);
 
@@ -670,20 +1115,47 @@ export function main(argv = process.argv.slice(2)) {
     process.exit(0);
   }
 
-  let files = targets;
-  if (all || files.length === 0) {
-    files = fs
-      .readdirSync(DEFAULT_POSTS_DIR)
-      .filter((f) => f.endsWith(".md") || f.endsWith(".mdx"))
-      .sort()
-      .map((f) => path.join(DEFAULT_POSTS_DIR, f));
+  const candidateFiles = [];
+  if (all || targets.length === 0) {
+    let entries;
+    try {
+      entries = fs.readdirSync(DEFAULT_POSTS_DIR);
+    } catch (err) {
+      console.error(formatFsError(DEFAULT_POSTS_DIR, err));
+      process.exit(2);
+    }
+    for (const f of entries.filter((name) => name.endsWith(".md") || name.endsWith(".mdx")).sort()) {
+      candidateFiles.push(path.join(DEFAULT_POSTS_DIR, f));
+    }
+  }
+  for (const target of targets) {
+    candidateFiles.push(target);
   }
 
+  const seen = new Set();
+  const files = [];
+  for (const file of candidateFiles) {
+    const key = safeRealpath(path.resolve(file));
+    if (seen.has(key)) continue;
+    seen.add(key);
+    files.push(file);
+  }
+
+  let checkedFiles = 0;
+  let readErrors = 0;
   let totalErrors = 0;
   let totalWarnings = 0;
 
   for (const file of files) {
-    const issues = checkFile(file);
+    let issues;
+    try {
+      issues = checkFile(file);
+    } catch (err) {
+      readErrors++;
+      console.error(formatFsError(file, err));
+      continue;
+    }
+    checkedFiles++;
     if (issues.length === 0) {
       console.log(`PASS  ${file}`);
       continue;
@@ -694,6 +1166,15 @@ export function main(argv = process.argv.slice(2)) {
       else totalWarnings++;
       console.log(`  [${iss.level}] ${iss.rule}: ${iss.msg}`);
     }
+  }
+
+  if (readErrors > 0) {
+    if (checkedFiles > 0) {
+      console.log(
+        `\nVoice check incomplete: ${checkedFiles} file(s) checked, ${readErrors} unreadable, ${totalErrors} error(s), ${totalWarnings} warning(s).`,
+      );
+    }
+    process.exit(2);
   }
 
   console.log(`\nVoice check complete: ${files.length} file(s), ${totalErrors} error(s), ${totalWarnings} warning(s).`);
