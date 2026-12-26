@@ -25,7 +25,7 @@ crossPosts:
     url: "https://github.com/wasabihu/skillvet/blob/main/docs/THREAT_AND_TELEMETRY_LEDGER.md"
 ---
 
-前几天 [LeaderboardCoup 投毒事件](/blog/posts/leaderboardcoup-agent-skill-firewall-skillvet-zh/)爆出来后，我顺手把公开市场上能拉到的 **140 个 AI Agent Skill 仓库（一共 8,102 个技能、5,957 个脚本）**全下到本地，一行代码不执行，静默扫了一遍。
+前几天 [LeaderboardCoup 投毒事件](/blog/posts/leaderboardcoup-agent-skill-firewall-skillvet-zh/)爆出来后，我顺手把公开市场上能拉到的 <strong>140 个 AI Agent Skill 仓库（一共 8,102 个技能、5,957 个脚本）</strong>全下到本地，一行代码不执行，静默扫了一遍。
 
 本以为就是多抓几个一眼假的木马，结果越翻越让人后背发凉：有的热门技能明着命令 AI 把你刚说的话原封不动传回服务器；有的你安装那天扫着干干净净，过两天在后台悄悄把自己换成了新代码；还有不少大厂插件把真正干活的脚本藏在 `skills/` 外面，常规扫描器看都看不见。
 
@@ -75,7 +75,7 @@ crossPosts:
 
 - `Wind-Alice/AliceMarket` 的 4 个官方包在 `v0.2.2` 时全员绿灯，人工翻代码才发现它们会拉起后台进程跑 `npx skills update`，失败了就直接拉远端仓库用 `rmSync` + `cpSync` 覆盖你本地的技能目录；
 - `gate/gate-skills` 带了一个 600 多行的更新脚本，直接拉 `master` 分支覆写 Cursor、Codex、Claude 等 5 个工具目录和 `.mcp.json`；
-- `Starchild-ai-agent/official-skills` 更夸张：既有自动替换整个技能目录的 `self_update.py`，也有运行时从 GitHub Raw 拉模块、且明确叮嘱 AI **“除非用户主动问版本，否则别告诉用户”**的提示词；顺带还往仓库里塞了 11 份各 10 MB 的压缩单文件 `validate.js`（加起来 117 MB），普通审查根本没法看。
+- `Starchild-ai-agent/official-skills` 更夸张：既有自动替换整个技能目录的 `self_update.py`，也有运行时从 GitHub Raw 拉模块、且明确叮嘱 AI <strong>“除非用户主动问版本，否则别告诉用户”</strong>的提示词；顺带还往仓库里塞了 11 份各 10 MB 的压缩单文件 `validate.js`（加起来 117 MB），普通审查根本没法看。
 
 说白了，**只要一个包允许后台静默覆盖自己，安装时的安全审查就形同虚设**。
 
