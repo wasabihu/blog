@@ -14,6 +14,8 @@ project: "skillvet"
 featured: true
 draft: false
 crossPosts:
+  - label: "DEV.to"
+    url: "https://dev.to/wasabi_hu_d2b4b4d9b9f6bda/240-ai-skill-repos-later-how-a-19x-false-alarm-shaped-skillvet-v050-10ai"
   - label: "GitHub skillvet v0.5.0"
     url: "https://github.com/wasabihu/skillvet/releases/tag/v0.5.0"
   - label: "240-Repo Full Report (EN)"

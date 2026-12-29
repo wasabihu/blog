@@ -14,6 +14,10 @@ project: "skillvet"
 featured: true
 draft: false
 crossPosts:
+  - label: "掘金全文"
+    url: "https://juejin.cn/post/7723473633913716774"
+  - label: "知乎专栏"
+    url: "https://zhuanlan.zhihu.com/p/2121276001200107753"
   - label: "GitHub skillvet v0.5.0"
     url: "https://github.com/wasabihu/skillvet/releases/tag/v0.5.0"
   - label: "240 仓中文完整报告"
