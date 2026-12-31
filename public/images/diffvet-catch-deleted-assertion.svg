@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="430" viewBox="0 0 900 430" role="img" aria-label="diffvet catches an AI-deleted test assertion and empty except block in 20ms">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="115%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.45"/>
+    </filter>
+  </defs>
+
+  <rect width="900" height="430" fill="#070b14"/>
+  <rect x="24" y="20" width="852" height="390" rx="12" fill="url(#bg)" stroke="#1f2937" stroke-width="1.5" filter="url(#shadow)"/>
+
+  <!-- Window Titlebar -->
+  <rect x="24" y="20" width="852" height="38" rx="12" fill="#161f33"/>
+  <rect x="24" y="44" width="852" height="14" fill="#161f33"/>
+  <line x1="24" y1="58" x2="876" y2="58" stroke="#243047" stroke-width="1"/>
+  <circle cx="48" cy="39" r="6" fill="#ef4444"/>
+  <circle cx="68" cy="39" r="6" fill="#f59e0b"/>
+  <circle cx="88" cy="39" r="6" fill="#22c55e"/>
+  <text x="450" y="43" text-anchor="middle" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">diffvet check --format human  ·  real run (20ms, 0 LLM calls)</text>
+
+  <!-- Diff context header -->
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="13">
+    <text x="46" y="88" fill="#64748b"># Coding agent "fixed" a failing test by deleting an assertion and swallowing exceptions:</text>
+    <text x="46" y="112" fill="#38bdf8">$</text>
+    <text x="62" y="112" fill="#f8fafc" font-weight="600">git diff --stat &amp;&amp; diffvet check --format human</text>
+
+    <!-- Mini diff snippet -->
+    <rect x="46" y="128" width="808" height="84" rx="8" fill="#0a0f1c" stroke="#1e293b"/>
+    <text x="62" y="149" fill="#94a3b8">tests/test_billing.py</text>
+    <text x="62" y="170" fill="#f87171">-    assert apply_discount(1000, 20) == 800</text>
+    <text x="62" y="191" fill="#4ade80">+    result = apply_discount(1000, 20)</text>
+    <text x="490" y="149" fill="#94a3b8">src/billing.py</text>
+    <text x="490" y="170" fill="#4ade80">+    except Exception:</text>
+    <text x="490" y="191" fill="#4ade80">+        pass</text>
+
+    <!-- Real diffvet findings -->
+    <rect x="46" y="232" width="54" height="20" rx="4" fill="#7f1d1d"/>
+    <text x="73" y="246" text-anchor="middle" fill="#fecaca" font-weight="700" font-size="12">ERROR</text>
+    <text x="112" y="246" fill="#e2e8f0" font-weight="600">src/billing.py:4</text>
+    <text x="255" y="246" fill="#fbbf24">[slop-guard/empty-except]</text>
+    <text x="468" y="246" fill="#cbd5e1">added broad `except` block silently</text>
+    <text x="112" y="266" fill="#cbd5e1">swallowing errors (`pass`/`...`)</text>
+    <text x="112" y="285" fill="#64748b">hint: catch a narrow exception type, handle/log it, or add `# diffvet:allow`</text>
+
+    <rect x="46" y="302" width="54" height="20" rx="4" fill="#7f1d1d"/>
+    <text x="73" y="316" text-anchor="middle" fill="#fecaca" font-weight="700" font-size="12">ERROR</text>
+    <text x="112" y="316" fill="#e2e8f0" font-weight="600">tests/test_billing.py:4</text>
+    <text x="308" y="316" fill="#fbbf24">[test-integrity/deleted-assertion]</text>
+    <text x="588" y="316" fill="#cbd5e1">removed 1 test assertion(s)</text>
+    <text x="112" y="336" fill="#cbd5e1">while only adding 0 in the same hunk</text>
+    <text x="112" y="355" fill="#64748b">hint: do not weaken existing tests to make an implementation pass</text>
+
+    <!-- Summary bar -->
+    <line x1="46" y1="373" x2="854" y2="373" stroke="#1e293b"/>
+    <text x="46" y="395" fill="#f87171" font-weight="700">diffvet: FAIL</text>
+    <text x="155" y="395" fill="#e2e8f0">— 2 error(s), 0 warning(s) across 2 files (+5 lines,</text>
+    <text x="576" y="395" fill="#38bdf8" font-weight="700">20ms</text>
+    <text x="610" y="395" fill="#e2e8f0">)</text>
+    <text x="854" y="395" text-anchor="end" fill="#64748b">exit 1 · auto JSON in AI agents</text>
+  </g>
+</svg>
